@@ -1,6 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import './App.css'
-import { RoleSelector, type FamilyRole } from './components/RoleSelector'
 import { WalletStatus } from './components/WalletStatus'
 import { createSmartAccountKit } from './lib/smartAccountKit'
 
@@ -8,20 +7,18 @@ interface ActiveWallet {
   contractId: string
   transactionHash?: string
   action: 'created' | 'signed-in'
-  role?: FamilyRole
 }
 
 function App() {
   const kit = useMemo(() => createSmartAccountKit(), [])
-  const [memberName, setMemberName] = useState('')
-  const [role, setRole] = useState<FamilyRole>('parent')
+  const [accountName, setAccountName] = useState('')
   const [pendingAction, setPendingAction] = useState<'create' | 'sign-in' | null>(null)
   const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   async function handleCreateWallet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!memberName.trim()) {
+    if (!accountName.trim()) {
       setErrorMessage('Enter your name to create a wallet.')
       return
     }
@@ -30,11 +27,10 @@ function App() {
     setErrorMessage(null)
 
     try {
-      const cleanName = memberName.trim()
-      const roleLabel = role === 'parent' ? 'Parent' : 'Family member'
+      const cleanName = accountName.trim()
       const result = await kit.createWallet('FamPay', cleanName, {
         autoSubmit: true,
-        nickname: `${roleLabel} - ${cleanName}`,
+        nickname: cleanName,
       })
 
       if (!result.submitResult) {
@@ -49,7 +45,6 @@ function App() {
         contractId: result.contractId,
         transactionHash: result.submitResult.hash,
         action: 'created',
-        role,
       })
     } catch (error) {
       setErrorMessage(getFriendlyError(error, 'create'))
@@ -92,45 +87,39 @@ function App() {
 
         <header className="auth-heading">
           <p className="eyebrow">Stellar Testnet</p>
-          <h1 id="page-title">Money for your family, no seed phrase.</h1>
+          <h1 id="page-title">Create your account</h1>
+          <p className="auth-subtitle">Use a passkey. No seed phrase needed.</p>
         </header>
 
         {activeWallet ? (
           <WalletStatus wallet={activeWallet} />
         ) : (
           <>
-            <section className="auth-option" aria-labelledby="create-title">
-              <h2 id="create-title">Create wallet</h2>
-              <form className="wallet-form" onSubmit={handleCreateWallet}>
-                <label htmlFor="member-name">Your name</label>
-                <input
-                  id="member-name"
-                  name="memberName"
-                  type="text"
-                  autoComplete="name"
-                  maxLength={40}
-                  required
-                  placeholder="e.g. Alex"
-                  value={memberName}
-                  onChange={(event) => setMemberName(event.target.value)}
-                  disabled={pendingAction !== null}
-                />
+            <form className="wallet-form" onSubmit={handleCreateWallet}>
+              <label htmlFor="account-name">Your name</label>
+              <input
+                id="account-name"
+                name="accountName"
+                type="text"
+                autoComplete="name"
+                maxLength={40}
+                required
+                placeholder="Your name"
+                value={accountName}
+                onChange={(event) => setAccountName(event.target.value)}
+                disabled={pendingAction !== null}
+              />
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={pendingAction !== null}
+              >
+                {pendingAction === 'create' && <span className="spinner" aria-hidden="true" />}
+                {pendingAction === 'create' ? 'Creating account…' : 'Create account'}
+              </button>
+            </form>
 
-                <RoleSelector role={role} onChange={setRole} disabled={pendingAction !== null} />
-                <p className="role-note">Role is a demo label; access rules are not set up yet.</p>
-
-                <button
-                  className="button button-primary"
-                  type="submit"
-                  disabled={pendingAction !== null}
-                >
-                  {pendingAction === 'create' && <span className="spinner" aria-hidden="true" />}
-                  {pendingAction === 'create' ? 'Creating wallet…' : 'Create passkey'}
-                </button>
-              </form>
-            </section>
-
-            <div className="auth-divider"><span>Already have a wallet?</span></div>
+            <div className="auth-divider"><span>Already have an account?</span></div>
 
             <button
               className="button button-secondary"
@@ -139,7 +128,7 @@ function App() {
               disabled={pendingAction !== null}
             >
               {pendingAction === 'sign-in' && <span className="spinner" aria-hidden="true" />}
-              {pendingAction === 'sign-in' ? 'Checking your passkey…' : 'Sign in with passkey'}
+              {pendingAction === 'sign-in' ? 'Checking your passkey…' : 'Log in with passkey'}
             </button>
           </>
         )}
@@ -158,7 +147,7 @@ function App() {
 
 function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string {
   const detail = error instanceof Error ? error.message : ''
-  const actionLabel = action === 'create' ? 'creating your wallet' : 'signing you in'
+  const actionLabel = action === 'create' ? 'creating your account' : 'logging you in'
 
   if (error instanceof DOMException && error.name === 'NotAllowedError') {
     return action === 'create'

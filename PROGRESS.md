@@ -2,8 +2,8 @@
 
 ## Phase 2 — passkey account creation and login screen
 
-- **Screen:** centered, responsive sign-up/login card with name input, Parent/Family member selection, create-passkey action, and passkey sign-in.
-- **Behavior:** sign-up still uses Smart Account Kit and the existing Vercel relay; sign-in uses the SDK's `connectWallet({ prompt: true })`. The role is a local profile label only; no role permissions are enforced.
+- **Screen:** centered, responsive account creation/login card with a name input, create-account action, and passkey login.
+- **Behavior:** account creation still uses Smart Account Kit and the existing Vercel relay; login uses the SDK's `connectWallet({ prompt: true })`.
 - **Deployed; awaiting relay-key setup and account verification:** a server-side Vercel relay restricted to the approved Testnet smart-account deployment.
 - **Relay protections:** checks the deployment WASM, shared deployer, WebAuthn verifier, credential-derived address salt, one signer, no constructor policies, one matching authorization entry, Testnet simulation, and a 5 XLM simulated minimum resource-fee limit. OpenZeppelin Channels controls the actual sponsored fee.
 - **Needs setup and verification:** add `CHANNELS_API_KEY` to Vercel Production and Preview, redeploy, then create an account from the live link and verify the resulting transaction. No contract ID or transaction hash has been confirmed yet.

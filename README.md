@@ -10,7 +10,7 @@ Families sending money to relatives, including across borders, who want simple w
 
 **Phase 2 login and sign-up screen.** The centered screen offers passkey wallet creation and sign-in through the OpenZeppelin Smart Account Kit. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
 
-The Testnet relay must be configured before account creation works. The Parent/Family member choice is stored only as a local profile label; it does not set on-chain permissions. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
+The Testnet relay must be configured before account creation works. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
 
 ## How to run
 

@@ -1,10 +1,7 @@
-import type { FamilyRole } from './RoleSelector'
-
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
   action: 'created' | 'signed-in'
-  role?: FamilyRole
 }
 
 interface WalletStatusProps {
@@ -23,11 +20,6 @@ export function WalletStatus({ wallet }: WalletStatusProps) {
           ? 'Your passkey wallet was created on Stellar Testnet.'
           : 'You are signed in with your passkey.'}
       </p>
-      {wallet.role && (
-        <p className="wallet-role">
-          Profile label: {wallet.role === 'parent' ? 'Parent' : 'Family member'}
-        </p>
-      )}
       <dl className="wallet-details">
         <div>
           <dt>Wallet address</dt>

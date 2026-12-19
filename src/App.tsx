@@ -59,9 +59,7 @@ function App() {
       })
     } catch (error) {
       setErrorMessage(getFriendlyError(error, 'create'))
-      setShowSecurityKeyFallback(
-        error instanceof Error && error.name === 'NotAllowedError',
-      )
+      setShowSecurityKeyFallback(isPasskeyDismissal(error))
     } finally {
       setPendingAction(null)
     }
@@ -180,13 +178,13 @@ function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string 
   const detail = error instanceof Error ? error.message : ''
   const actionLabel = action === 'create' ? 'creating your account' : 'logging you in'
 
-  if (error instanceof Error && error.name === 'NotAllowedError') {
+  if (isPasskeyDismissal(error)) {
     return action === 'create'
       ? 'Passkey creation was cancelled or your passkey provider could not complete it. In Chrome, choose "Save another way" and try Windows Hello or a security key, or check your Google Password Manager connection.'
       : 'Passkey sign-in was cancelled or your passkey provider could not complete it. Try again and choose the passkey for this wallet.'
   }
 
-  if (error instanceof Error && error.name === 'NotSupportedError') {
+  if (hasErrorName(error, 'NotSupportedError')) {
     return 'Passkeys are not available here. Open FamPay in a supported browser on a secure connection.'
   }
 
@@ -203,6 +201,23 @@ function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string 
   }
 
   return `We could not finish ${actionLabel}. Please try again. If it keeps happening, check your connection.`
+}
+
+function isPasskeyDismissal(error: unknown): boolean {
+  return hasErrorName(error, 'NotAllowedError') || hasErrorName(error, 'AbortError')
+}
+
+function hasErrorName(error: unknown, name: string): boolean {
+  const visited = new Set<object>()
+  let current = error
+
+  while (current !== null && typeof current === 'object' && !visited.has(current)) {
+    visited.add(current)
+    if ('name' in current && current.name === name) return true
+    current = 'cause' in current ? current.cause : undefined
+  }
+
+  return false
 }
 
 export default App

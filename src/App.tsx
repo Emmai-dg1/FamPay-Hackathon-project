@@ -12,25 +12,36 @@ interface ActiveWallet {
 function App() {
   const kit = useMemo(() => createSmartAccountKit(), [])
   const [accountName, setAccountName] = useState('')
-  const [pendingAction, setPendingAction] = useState<'create' | 'sign-in' | null>(null)
+  const [pendingAction, setPendingAction] = useState<
+    'create' | 'create-external' | 'sign-in' | null
+  >(null)
   const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [showSecurityKeyFallback, setShowSecurityKeyFallback] = useState(false)
 
   async function handleCreateWallet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    await createWallet()
+  }
+
+  async function createWallet(authenticatorAttachment?: 'cross-platform') {
     if (!accountName.trim()) {
       setErrorMessage('Enter your name to create a wallet.')
       return
     }
 
-    setPendingAction('create')
+    setPendingAction(authenticatorAttachment ? 'create-external' : 'create')
     setErrorMessage(null)
+    setShowSecurityKeyFallback(false)
 
     try {
       const cleanName = accountName.trim()
       const result = await kit.createWallet('FamPay', cleanName, {
         autoSubmit: true,
         nickname: cleanName,
+        ...(authenticatorAttachment
+          ? { authenticatorSelection: { authenticatorAttachment } }
+          : {}),
       })
 
       if (!result.submitResult) {
@@ -48,6 +59,9 @@ function App() {
       })
     } catch (error) {
       setErrorMessage(getFriendlyError(error, 'create'))
+      setShowSecurityKeyFallback(
+        error instanceof Error && error.name === 'NotAllowedError',
+      )
     } finally {
       setPendingAction(null)
     }
@@ -56,6 +70,7 @@ function App() {
   async function handleSignIn() {
     setPendingAction('sign-in')
     setErrorMessage(null)
+    setShowSecurityKeyFallback(false)
 
     try {
       const result = await kit.connectWallet({ prompt: true })
@@ -139,6 +154,22 @@ function App() {
           </p>
         )}
 
+        {showSecurityKeyFallback && (
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => void createWallet('cross-platform')}
+            disabled={pendingAction !== null}
+          >
+            {pendingAction === 'create-external' && (
+              <span className="spinner" aria-hidden="true" />
+            )}
+            {pendingAction === 'create-external'
+              ? 'Waiting for security key or another device…'
+              : 'Try a security key or another device'}
+          </button>
+        )}
+
         <footer className="card-footer">Stellar Testnet demo · no real money</footer>
       </section>
     </main>
@@ -149,13 +180,13 @@ function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string 
   const detail = error instanceof Error ? error.message : ''
   const actionLabel = action === 'create' ? 'creating your account' : 'logging you in'
 
-  if (error instanceof DOMException && error.name === 'NotAllowedError') {
+  if (error instanceof Error && error.name === 'NotAllowedError') {
     return action === 'create'
-      ? 'No passkey was saved. Try again and approve the prompt on your device.'
-      : 'No passkey was selected. Try again and choose the passkey for this wallet.'
+      ? 'Passkey creation was cancelled or your passkey provider could not complete it. In Chrome, choose "Save another way" and try Windows Hello or a security key, or check your Google Password Manager connection.'
+      : 'Passkey sign-in was cancelled or your passkey provider could not complete it. Try again and choose the passkey for this wallet.'
   }
 
-  if (error instanceof DOMException && error.name === 'NotSupportedError') {
+  if (error instanceof Error && error.name === 'NotSupportedError') {
     return 'Passkeys are not available here. Open FamPay in a supported browser on a secure connection.'
   }
 

@@ -8,9 +8,9 @@ Families sending money to relatives, including across borders, who want simple w
 
 ## Current status
 
-**Phase 2 login and sign-up screen.** The centered screen offers passkey wallet creation and sign-in through the OpenZeppelin Smart Account Kit. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
+**Phase 2 account creation and sign-in screen.** Passkey accounts use the OpenZeppelin Smart Account Kit and a narrowly scoped Vercel relay. There is also a Testnet-only Ed25519 creation option: it generates a Stellar recovery key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC.
 
-The Testnet relay must be configured before account creation works. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
+Passkey account creation requires the Testnet relay to be configured. Ed25519 account creation does not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the recovery details securely, and never use this flow with a valuable or Mainnet key. Ed25519 sign-in and transaction controls, transfers, balances, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
 
 ## How to run
 
@@ -37,9 +37,9 @@ Requirements: Node.js 22.18 or newer and npm.
 | --- | --- | --- |
 | `CHANNELS_API_KEY` | Server-side OpenZeppelin Channels Testnet key | **Yes** |
 
-The Stellar Testnet RPC, network passphrase, account WASM hash, verifier, and relay URL are configured in the app. No public `VITE_` variables are required. For Vercel, add `CHANNELS_API_KEY` in **Project Settings → Environment Variables** for **Production** and **Preview**, then redeploy. Generate the Testnet key at [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Keep it out of source control and chat; do not rename it to a `VITE_` variable. No other Vercel environment variables are required.
+The Stellar Testnet RPC, network passphrase, account WASM hash, verifiers, and relay URL are configured in the app. No public `VITE_` variables are required. For passkey deployments on Vercel, add `CHANNELS_API_KEY` in **Project Settings → Environment Variables** for **Production** and **Preview**, then redeploy. Generate the Testnet key at [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Keep it out of source control and chat; do not rename it to a `VITE_` variable. Ed25519 account creation uses Testnet Friendbot and RPC directly; a local Vite server does not run the Vercel relay function.
 
-For local development, the app points to the deployed Vercel function. A local Vite server does not run the Vercel API function itself.
+For local development, the passkey flow points to the deployed Vercel function. A local Vite server does not run the Vercel API function itself.
 
 The relay rejects requests whose **simulated minimum resource fee** exceeds 5 XLM. Actual sponsorship and service-side fee limits remain controlled by OpenZeppelin Channels.
 

@@ -1,13 +1,14 @@
 # Progress
 
-## Phase 2 — passkey account creation and login screen
+## Phase 2 — smart-account creation and login screen
 
-- **Screen:** centered, responsive account creation/login card with a name input, create-account action, and passkey login.
-- **Behavior:** account creation still uses Smart Account Kit and the existing Vercel relay; login uses the SDK's `connectWallet({ prompt: true })`.
-- **Deployed; awaiting relay-key setup and account verification:** a server-side Vercel relay restricted to the approved Testnet smart-account deployment.
+- **Screen:** centered, responsive account creation/login card with a name input, passkey creation, an Ed25519 recovery-key alternative, and passkey login.
+- **Passkey behavior:** account creation uses Smart Account Kit and the existing Vercel relay; login uses the SDK's `connectWallet({ prompt: true })`.
+- **Ed25519 behavior:** generates a Testnet signer in the browser, requires the user to save its recovery key, funds the signer through Friendbot, and deploys directly through Stellar RPC. FamPay does not persist or receive the secret.
+- **Relay protections:** passkey submissions are restricted by a server-side Vercel relay to the approved Testnet smart-account deployment.
 - **Relay protections:** checks the deployment WASM, shared deployer, WebAuthn verifier, credential-derived address salt, one signer, no constructor policies, one matching authorization entry, Testnet simulation, and a 5 XLM simulated minimum resource-fee limit. OpenZeppelin Channels controls the actual sponsored fee.
-- **Needs setup and verification:** add `CHANNELS_API_KEY` to Vercel Production and Preview, redeploy, then create an account from the live link and verify the resulting transaction. No contract ID or transaction hash has been confirmed yet.
-- **Not implemented:** transfers, receiving funds, token balances, spending-limit policies, and transaction history.
+- **Needs setup and verification:** add `CHANNELS_API_KEY` to Vercel Production and Preview for passkey deployments. Verify an Ed25519 deployment on Testnet. No FamPay account has been confirmed on-chain yet.
+- **Not implemented:** Ed25519 sign-in/transaction controls, transfers, receiving funds, token balances, spending-limit policies, and transaction history.
 - **Test:** `npm test`, `npm run lint`, and `npm run build`.
 
 ## Phase 1 — scaffold
@@ -23,4 +24,4 @@
 1. Copy `.env.example` to `.env`.
 2. Run `npm install`.
 3. Run `npm test`, `npm run lint`, and `npm run build`.
-4. Run `npm run dev` and open the URL Vite prints. The screen offers passkey creation and sign-in; creating an account requires the Vercel relay key to be configured.
+4. Run `npm run dev` and open the URL Vite prints. Passkey account creation requires the Vercel relay key; the Ed25519 option uses Testnet Friendbot and RPC and requires the user to save its recovery key.

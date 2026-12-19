@@ -8,9 +8,9 @@ Families sending money to relatives, including across borders, who want simple w
 
 ## Current status
 
-**Phase 2 implementation is deployed.** The app uses the OpenZeppelin Smart Account Kit to create a passkey-backed smart account. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
+**Phase 2 login and sign-up screen.** The centered screen offers passkey wallet creation and sign-in through the OpenZeppelin Smart Account Kit. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
 
-The testnet relay must be configured before account creation works. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
+The Testnet relay must be configured before account creation works. The Parent/Family member choice is stored only as a local profile label; it does not set on-chain permissions. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
 
 ## How to run
 
@@ -29,7 +29,7 @@ Requirements: Node.js 22.18 or newer and npm.
    npm run dev
    ```
 
-   Open the local URL printed by Vite. Local passkeys are tied to the local origin; use the live link below for a passkey you want to keep on the deployed site.
+   Open the local URL printed by Vite. Passkeys are tied to the current origin; use the live link below for a passkey you want to keep on the deployed site.
 
 ### Environment variables
 

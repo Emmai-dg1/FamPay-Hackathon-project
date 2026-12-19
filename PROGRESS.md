@@ -1,8 +1,10 @@
 # Progress
 
-## Phase 2 — passkey account creation
+## Phase 2 — passkey account creation and login screen
 
-- **Deployed; awaiting relay-key setup and account verification:** Smart Account Kit passkey account creation, browser success/failure states, and a server-side Vercel relay restricted to the approved Testnet smart-account deployment.
+- **Screen:** centered, responsive sign-up/login card with name input, Parent/Family member selection, create-passkey action, and passkey sign-in.
+- **Behavior:** sign-up still uses Smart Account Kit and the existing Vercel relay; sign-in uses the SDK's `connectWallet({ prompt: true })`. The role is a local profile label only; no role permissions are enforced.
+- **Deployed; awaiting relay-key setup and account verification:** a server-side Vercel relay restricted to the approved Testnet smart-account deployment.
 - **Relay protections:** checks the deployment WASM, shared deployer, WebAuthn verifier, credential-derived address salt, one signer, no constructor policies, one matching authorization entry, Testnet simulation, and a 5 XLM simulated minimum resource-fee limit. OpenZeppelin Channels controls the actual sponsored fee.
 - **Needs setup and verification:** add `CHANNELS_API_KEY` to Vercel Production and Preview, redeploy, then create an account from the live link and verify the resulting transaction. No contract ID or transaction hash has been confirmed yet.
 - **Not implemented:** transfers, receiving funds, token balances, spending-limit policies, and transaction history.
@@ -21,4 +23,4 @@
 1. Copy `.env.example` to `.env`.
 2. Run `npm install`.
 3. Run `npm test`, `npm run lint`, and `npm run build`.
-4. Run `npm run dev` and open the URL Vite prints. The page should offer passkey wallet creation; account deployment requires the Vercel relay key to be configured.
+4. Run `npm run dev` and open the URL Vite prints. The screen offers passkey creation and sign-in; creating an account requires the Vercel relay key to be configured.

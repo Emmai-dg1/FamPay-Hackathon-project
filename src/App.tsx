@@ -1,27 +1,40 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import './App.css'
+import { RoleSelector, type FamilyRole } from './components/RoleSelector'
+import { WalletStatus } from './components/WalletStatus'
 import { createSmartAccountKit } from './lib/smartAccountKit'
 
-interface CreatedWallet {
+interface ActiveWallet {
   contractId: string
-  transactionHash: string
+  transactionHash?: string
+  action: 'created' | 'signed-in'
+  role?: FamilyRole
 }
 
 function App() {
   const kit = useMemo(() => createSmartAccountKit(), [])
   const [memberName, setMemberName] = useState('')
-  const [isCreating, setIsCreating] = useState(false)
-  const [createdWallet, setCreatedWallet] = useState<CreatedWallet | null>(null)
+  const [role, setRole] = useState<FamilyRole>('parent')
+  const [pendingAction, setPendingAction] = useState<'create' | 'sign-in' | null>(null)
+  const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   async function handleCreateWallet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setIsCreating(true)
+    if (!memberName.trim()) {
+      setErrorMessage('Enter your name to create a wallet.')
+      return
+    }
+
+    setPendingAction('create')
     setErrorMessage(null)
 
     try {
-      const result = await kit.createWallet('FamPay', memberName.trim(), {
+      const cleanName = memberName.trim()
+      const roleLabel = role === 'parent' ? 'Parent' : 'Family member'
+      const result = await kit.createWallet('FamPay', cleanName, {
         autoSubmit: true,
+        nickname: `${roleLabel} - ${cleanName}`,
       })
 
       if (!result.submitResult) {
@@ -32,87 +45,103 @@ function App() {
         throw new Error(result.submitResult.error.message)
       }
 
-      setCreatedWallet({
+      setActiveWallet({
         contractId: result.contractId,
         transactionHash: result.submitResult.hash,
+        action: 'created',
+        role,
       })
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotAllowedError') {
-        setErrorMessage('Passkey setup was cancelled or timed out. Please try again.')
-      } else {
-        setErrorMessage(
-          error instanceof Error ? error.message : 'Wallet creation failed. Please try again.',
-        )
-      }
+      setErrorMessage(getFriendlyError(error, 'create'))
     } finally {
-      setIsCreating(false)
+      setPendingAction(null)
+    }
+  }
+
+  async function handleSignIn() {
+    setPendingAction('sign-in')
+    setErrorMessage(null)
+
+    try {
+      const result = await kit.connectWallet({ prompt: true })
+      if (!result) {
+        setErrorMessage(
+          'We could not find a wallet for that passkey. Try another passkey, or create a wallet on this device.',
+        )
+        return
+      }
+
+      setActiveWallet({
+        contractId: result.contractId,
+        action: 'signed-in',
+      })
+    } catch (error) {
+      setErrorMessage(getFriendlyError(error, 'sign-in'))
+    } finally {
+      setPendingAction(null)
     }
   }
 
   return (
-    <div className="page-shell">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="FamPay home">
-          <span className="brand-mark" aria-hidden="true">
-            f
-          </span>
-          FamPay
-        </a>
-        <span className="network-label">Stellar Testnet</span>
-      </header>
+    <main className="auth-page">
+      <section className="auth-card" aria-labelledby="page-title">
+        <div className="brand" aria-label="FamPay">
+          <span className="brand-mark" aria-hidden="true">f</span>
+          <span>FamPay</span>
+        </div>
 
-      <main className="welcome-card" aria-labelledby="page-title">
-        <p className="eyebrow">Phase 2 · passkey wallet</p>
-        <h1 id="page-title">A family wallet, starting with you.</h1>
-        <p className="welcome-copy">
-          Create a test smart account with your device passkey. Your browser may ask for a
-          fingerprint, face scan, or device PIN. No seed phrase is needed.
-        </p>
+        <header className="auth-heading">
+          <p className="eyebrow">Stellar Testnet</p>
+          <h1 id="page-title">Money for your family, no seed phrase.</h1>
+        </header>
 
-        {!createdWallet ? (
-          <form className="wallet-form" onSubmit={handleCreateWallet}>
-            <label htmlFor="member-name">Family member name</label>
-            <input
-              id="member-name"
-              name="memberName"
-              type="text"
-              autoComplete="name"
-              maxLength={40}
-              required
-              value={memberName}
-              onChange={(event) => setMemberName(event.target.value)}
-              disabled={isCreating}
-            />
-            <button className="primary-button" type="submit" disabled={isCreating}>
-              {isCreating ? 'Creating your passkey wallet…' : 'Create passkey wallet'}
-            </button>
-          </form>
+        {activeWallet ? (
+          <WalletStatus wallet={activeWallet} />
         ) : (
-          <section className="wallet-result" aria-live="polite">
-            <h2>Testnet wallet created</h2>
-            <p>Your smart account is deployed and ready for the next build phase.</p>
-            <dl className="wallet-details">
-              <div>
-                <dt>Account ID</dt>
-                <dd>{createdWallet.contractId}</dd>
-              </div>
-              <div>
-                <dt>Deployment transaction</dt>
-                <dd>
-                  <a
-                    href={`https://stellar.expert/explorer/testnet/tx/${createdWallet.transactionHash}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {createdWallet.transactionHash}
-                  </a>
-                </dd>
-              </div>
-            </dl>
-            <p className="proof-note">
-              Save these details. They are the on-chain proof for this testnet account.
-            </p>
-          </section>
+          <>
+            <section className="auth-option" aria-labelledby="create-title">
+              <h2 id="create-title">Create wallet</h2>
+              <form className="wallet-form" onSubmit={handleCreateWallet}>
+                <label htmlFor="member-name">Your name</label>
+                <input
+                  id="member-name"
+                  name="memberName"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={40}
+                  required
+                  placeholder="e.g. Alex"
+                  value={memberName}
+                  onChange={(event) => setMemberName(event.target.value)}
+                  disabled={pendingAction !== null}
+                />
+
+                <RoleSelector role={role} onChange={setRole} disabled={pendingAction !== null} />
+                <p className="role-note">Role is a demo label; access rules are not set up yet.</p>
+
+                <button
+                  className="button button-primary"
+                  type="submit"
+                  disabled={pendingAction !== null}
+                >
+                  {pendingAction === 'create' && <span className="spinner" aria-hidden="true" />}
+                  {pendingAction === 'create' ? 'Creating wallet…' : 'Create passkey'}
+                </button>
+              </form>
+            </section>
+
+            <div className="auth-divider"><span>Already have a wallet?</span></div>
+
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={handleSignIn}
+              disabled={pendingAction !== null}
+            >
+              {pendingAction === 'sign-in' && <span className="spinner" aria-hidden="true" />}
+              {pendingAction === 'sign-in' ? 'Checking your passkey…' : 'Sign in with passkey'}
+            </button>
+          </>
         )}
 
         {errorMessage && (
@@ -121,19 +150,39 @@ function App() {
           </p>
         )}
 
-        <p className="status-note">
-          <span className="status-dot" aria-hidden="true" />
-          Testnet only. Account creation is submitted by FamPay’s server-side relay; this page
-          contains no relayer key.
-        </p>
-      </main>
-
-      <footer className="site-footer">
-        FamPay is an early hackathon build. Sending money and spending limits are not implemented
-        yet.
-      </footer>
-    </div>
+        <footer className="card-footer">Stellar Testnet demo · no real money</footer>
+      </section>
+    </main>
   )
+}
+
+function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string {
+  const detail = error instanceof Error ? error.message : ''
+  const actionLabel = action === 'create' ? 'creating your wallet' : 'signing you in'
+
+  if (error instanceof DOMException && error.name === 'NotAllowedError') {
+    return action === 'create'
+      ? 'No passkey was saved. Try again and approve the prompt on your device.'
+      : 'No passkey was selected. Try again and choose the passkey for this wallet.'
+  }
+
+  if (error instanceof DOMException && error.name === 'NotSupportedError') {
+    return 'Passkeys are not available here. Open FamPay in a supported browser on a secure connection.'
+  }
+
+  if (/CHANNELS_API_KEY|relay is not configured/i.test(detail)) {
+    return 'The testnet relay is not set up yet. Please try again later.'
+  }
+
+  if (/network|fetch|rpc|timeout|unavailable/i.test(detail)) {
+    return 'We cannot reach Stellar Testnet right now. Check your connection and try again.'
+  }
+
+  if (action === 'sign-in' && /not found|no wallet|credential/i.test(detail)) {
+    return 'We could not find a wallet for that passkey. Try another passkey, or create a wallet on this device.'
+  }
+
+  return `We could not finish ${actionLabel}. Please try again. If it keeps happening, check your connection.`
 }
 
 export default App

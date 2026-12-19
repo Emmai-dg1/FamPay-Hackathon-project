@@ -8,7 +8,7 @@ Families sending money to relatives, including across borders, who want simple w
 
 ## Current status
 
-**Phase 2 implementation.** The app uses the OpenZeppelin Smart Account Kit to create a passkey-backed smart account. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
+**Phase 2 implementation is deployed.** The app uses the OpenZeppelin Smart Account Kit to create a passkey-backed smart account. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
 
 The testnet relay must be configured before account creation works. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
 

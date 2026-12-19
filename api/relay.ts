@@ -1,8 +1,9 @@
+// The package root also loads its server plugin and its incompatible CommonJS Stellar SDK entry.
 import {
   ChannelsClient,
   PluginExecutionError,
   PluginTransportError,
-} from '@openzeppelin/relayer-plugin-channels'
+} from '@openzeppelin/relayer-plugin-channels/dist/client/index.js'
 import {
   Address,
   Networks,

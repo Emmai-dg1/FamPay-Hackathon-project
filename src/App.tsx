@@ -13,7 +13,7 @@ function App() {
   const kit = useMemo(() => createSmartAccountKit(), [])
   const [accountName, setAccountName] = useState('')
   const [pendingAction, setPendingAction] = useState<
-    'create' | 'create-external' | 'sign-in' | null
+    'create' | 'create-platform' | 'create-external' | 'sign-in' | null
   >(null)
   const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -24,13 +24,21 @@ function App() {
     await createWallet()
   }
 
-  async function createWallet(authenticatorAttachment?: 'cross-platform') {
+  async function createWallet(
+    authenticatorAttachment?: 'platform' | 'cross-platform',
+  ) {
     if (!accountName.trim()) {
       setErrorMessage('Enter your name to create a wallet.')
       return
     }
 
-    setPendingAction(authenticatorAttachment ? 'create-external' : 'create')
+    setPendingAction(
+      authenticatorAttachment === 'platform'
+        ? 'create-platform'
+        : authenticatorAttachment === 'cross-platform'
+          ? 'create-external'
+          : 'create',
+    )
     setErrorMessage(null)
     setShowSecurityKeyFallback(false)
 
@@ -153,19 +161,34 @@ function App() {
         )}
 
         {showSecurityKeyFallback && (
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={() => void createWallet('cross-platform')}
-            disabled={pendingAction !== null}
-          >
-            {pendingAction === 'create-external' && (
-              <span className="spinner" aria-hidden="true" />
-            )}
-            {pendingAction === 'create-external'
-              ? 'Waiting for security key or another device…'
-              : 'Try a security key or another device'}
-          </button>
+          <>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => void createWallet('platform')}
+              disabled={pendingAction !== null}
+            >
+              {pendingAction === 'create-platform' && (
+                <span className="spinner" aria-hidden="true" />
+              )}
+              {pendingAction === 'create-platform'
+                ? 'Waiting for Windows Hello…'
+                : 'Try Windows Hello on this device'}
+            </button>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => void createWallet('cross-platform')}
+              disabled={pendingAction !== null}
+            >
+              {pendingAction === 'create-external' && (
+                <span className="spinner" aria-hidden="true" />
+              )}
+              {pendingAction === 'create-external'
+                ? 'Waiting for security key or another device…'
+                : 'Try a security key or another device'}
+            </button>
+          </>
         )}
 
         <footer className="card-footer">Stellar Testnet demo · no real money</footer>

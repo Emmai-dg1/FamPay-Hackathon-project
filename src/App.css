@@ -211,6 +211,13 @@
   line-height: 1.5;
 }
 
+.recovery-note {
+  margin: 0;
+  color: #59665f;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 .spinner {
   width: 1rem;
   height: 1rem;

@@ -1,6 +1,7 @@
-import { Keypair, Networks } from '@stellar/stellar-sdk'
+import { Keypair, Networks, StrKey } from '@stellar/stellar-sdk'
 import { Server } from '@stellar/stellar-sdk/rpc'
 import { Client } from 'smart-account-kit-bindings'
+import type { Signer } from 'smart-account-kit-bindings'
 import { createEd25519Signer } from 'smart-account-kit'
 
 const TESTNET_RPC_URL = 'https://soroban-testnet.stellar.org'
@@ -55,4 +56,57 @@ export async function createEd25519SmartAccount(secretKey: string): Promise<{
     signerAddress: keypair.publicKey(),
     transactionHash,
   }
+}
+
+export async function connectEd25519SmartAccount(
+  secretKey: string,
+  contractId: string,
+): Promise<{ contractId: string; signerAddress: string }> {
+  const normalizedContractId = contractId.trim()
+  if (!StrKey.isValidContract(normalizedContractId)) {
+    throw new Error('Enter a valid Stellar Testnet smart-account address.')
+  }
+
+  let keypair: Keypair
+  try {
+    keypair = Keypair.fromSecret(secretKey.trim())
+  } catch {
+    throw new Error('The recovery key is invalid. Check your Testnet recovery details.')
+  }
+
+  const client = new Client({
+    contractId: normalizedContractId,
+    networkPassphrase: Networks.TESTNET,
+    rpcUrl: TESTNET_RPC_URL,
+  })
+  const { result: ruleCount } = await client.get_context_rules_count()
+
+  if (!Number.isSafeInteger(ruleCount) || ruleCount < 1 || ruleCount > 100) {
+    throw new Error('No usable signer rules were found for this smart account.')
+  }
+
+  for (let contextRuleId = 0; contextRuleId < ruleCount; contextRuleId += 1) {
+    const { result: rule } = await client.get_context_rule({
+      context_rule_id: contextRuleId,
+    })
+    if (rule.signers.some((signer) => matchesEd25519Signer(signer, keypair.rawPublicKey()))) {
+      return {
+        contractId: normalizedContractId,
+        signerAddress: keypair.publicKey(),
+      }
+    }
+  }
+
+  throw new Error('This recovery key does not match a signer on that smart account.')
+}
+
+export function matchesEd25519Signer(signer: Signer, publicKey: Uint8Array): boolean {
+  if (signer.tag !== 'External') return false
+
+  const [verifierAddress, signerPublicKey] = signer.values
+  return (
+    verifierAddress === ED25519_VERIFIER_ADDRESS &&
+    signerPublicKey.length === publicKey.length &&
+    signerPublicKey.every((byte, index) => byte === publicKey[index])
+  )
 }

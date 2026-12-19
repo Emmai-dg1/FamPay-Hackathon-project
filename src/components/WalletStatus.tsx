@@ -1,6 +1,7 @@
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
+  action: 'created' | 'signed-in'
   authMethod: 'Ed25519 recovery key'
   signerAddress?: string
   recoverySecret?: string
@@ -14,15 +15,17 @@ export function WalletStatus({ wallet }: WalletStatusProps) {
   return (
     <section className="wallet-status" aria-live="polite">
       <span className="success-mark" aria-hidden="true">✓</span>
-      <h2>Your wallet is ready</h2>
+      <h2>{wallet.action === 'created' ? 'Your wallet is ready' : 'Welcome back'}</h2>
       <p>
-        Your {wallet.authMethod} smart account was created on Stellar Testnet.
+        {wallet.action === 'created'
+          ? `Your ${wallet.authMethod} smart account was created on Stellar Testnet.`
+          : `You are connected to your ${wallet.authMethod} smart account on Stellar Testnet.`}
       </p>
       {wallet.authMethod === 'Ed25519 recovery key' && (
         <div className="recovery-details">
           <p>
-            FamPay does not store this key. Ed25519 sign-in and transaction controls are not
-            implemented yet; keep your recovery file for future access. Testnet only.
+            FamPay does not store this key. This Testnet demo does not yet support transactions;
+            keep your recovery file secure.
           </p>
           {wallet.recoverySecret && wallet.signerAddress && (
             <button

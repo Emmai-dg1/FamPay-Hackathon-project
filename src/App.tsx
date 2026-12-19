@@ -1,22 +1,30 @@
 import { useState, type FormEvent } from 'react'
 import './App.css'
 import { WalletStatus } from './components/WalletStatus'
-import { createEd25519SmartAccount, generateEd25519RecoveryKey } from './lib/ed25519Account'
+import {
+  connectEd25519SmartAccount,
+  createEd25519SmartAccount,
+  generateEd25519RecoveryKey,
+} from './lib/ed25519Account'
 
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
+  action: 'created' | 'signed-in'
   authMethod: 'Ed25519 recovery key'
   recoverySecret?: string
 }
 
 function App() {
   const [accountName, setAccountName] = useState('')
-  const [pendingAction, setPendingAction] = useState<'create-ed25519' | null>(null)
+  const [pendingAction, setPendingAction] = useState<'create-ed25519' | 'login' | null>(null)
   const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [ed25519Secret, setEd25519Secret] = useState<string | null>(null)
   const [recoveryKeySaved, setRecoveryKeySaved] = useState(false)
+  const [showLogin, setShowLogin] = useState(false)
+  const [loginContractId, setLoginContractId] = useState('')
+  const [loginSecret, setLoginSecret] = useState('')
 
   function handlePrepareEd25519Account(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -40,6 +48,7 @@ function App() {
       const result = await createEd25519SmartAccount(ed25519Secret)
       setActiveWallet({
         ...result,
+        action: 'created',
         authMethod: 'Ed25519 recovery key',
         recoverySecret: ed25519Secret,
       })
@@ -56,6 +65,31 @@ function App() {
     }
   }
 
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setPendingAction('login')
+    setErrorMessage(null)
+
+    try {
+      const result = await connectEd25519SmartAccount(loginSecret, loginContractId)
+      setActiveWallet({
+        ...result,
+        action: 'signed-in',
+        authMethod: 'Ed25519 recovery key',
+      })
+      setLoginContractId('')
+      setLoginSecret('')
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'We could not verify this recovery key on Stellar Testnet. Check your connection and try again.',
+      )
+    } finally {
+      setPendingAction(null)
+    }
+  }
+
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="page-title">
@@ -66,9 +100,11 @@ function App() {
 
         <header className="auth-heading">
           <p className="eyebrow">Stellar Testnet</p>
-          <h1 id="page-title">Create your account</h1>
+          <h1 id="page-title">{showLogin ? 'Log in to your account' : 'Create your account'}</h1>
           <p className="auth-subtitle">
-            Create a Stellar Testnet smart account with an Ed25519 recovery key.
+            {showLogin
+              ? 'Connect with your Stellar Testnet recovery details.'
+              : 'Create a Stellar Testnet smart account with an Ed25519 recovery key.'}
           </p>
         </header>
 
@@ -125,6 +161,66 @@ function App() {
               Cancel
             </button>
           </section>
+        ) : showLogin ? (
+          <form className="wallet-form" onSubmit={(event) => void handleLogin(event)}>
+            <label htmlFor="login-contract-id">Smart account address</label>
+            <input
+              id="login-contract-id"
+              name="contractId"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={56}
+              required
+              placeholder="C..."
+              value={loginContractId}
+              onChange={(event) => setLoginContractId(event.target.value)}
+              disabled={pendingAction !== null}
+            />
+            <p className="recovery-note">
+              Find both values in the FamPay Testnet recovery-details file you downloaded after
+              account creation.
+            </p>
+            <label htmlFor="login-recovery-key">Ed25519 recovery key</label>
+            <input
+              id="login-recovery-key"
+              name="recoveryKey"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              required
+              placeholder="Testnet secret key"
+              value={loginSecret}
+              onChange={(event) => setLoginSecret(event.target.value)}
+              disabled={pendingAction !== null}
+            />
+            <button
+              className="button button-primary"
+              type="submit"
+              disabled={pendingAction !== null}
+            >
+              {pendingAction === 'login' && <span className="spinner" aria-hidden="true" />}
+              {pendingAction === 'login' ? 'Checking Stellar Testnet…' : 'Log in'}
+            </button>
+            <p className="recovery-note">
+              Your key is checked against the account's on-chain signer and is not saved by FamPay.
+              Testnet keys only; never enter a Mainnet key.
+            </p>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => {
+                setShowLogin(false)
+                setLoginContractId('')
+                setLoginSecret('')
+                setErrorMessage(null)
+              }}
+              disabled={pendingAction !== null}
+            >
+              Back to account creation
+            </button>
+          </form>
         ) : (
           <>
             <form className="wallet-form" onSubmit={handlePrepareEd25519Account}>
@@ -147,6 +243,16 @@ function App() {
                 disabled={pendingAction !== null}
               >
                 Create with Ed25519 recovery key
+              </button>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => {
+                  setShowLogin(true)
+                  setErrorMessage(null)
+                }}
+              >
+                Already have an account? Log in
               </button>
             </form>
           </>

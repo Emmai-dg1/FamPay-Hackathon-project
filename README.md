@@ -8,9 +8,9 @@ Families sending money to relatives, including across borders, who want simple w
 
 ## Current status
 
-**Phase 2 account creation screen.** Account creation uses a Testnet-only Ed25519 recovery key: it generates a key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC. Passkey account creation is currently removed from the frontend.
+**Phase 2 account creation and login.** Account creation uses a Testnet-only Ed25519 recovery key: it generates a key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC. Login takes the smart-account address and recovery key, then checks that the key’s public key matches an on-chain Ed25519 signer. The key is not saved or sent to the server. Passkey account creation is currently removed from the frontend.
 
-Ed25519 account creation does not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the recovery details securely, and never use this flow with a valuable or Mainnet key. Ed25519 sign-in and transaction controls, transfers, balances, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
+Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the recovery details securely, and never use this flow with a valuable or Mainnet key. Transaction controls, transfers, balances, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
 
 ## How to run
 
@@ -29,7 +29,7 @@ Requirements: Node.js 22.18 or newer and npm.
    npm run dev
    ```
 
-   Open the local URL printed by Vite. Passkeys are tied to the current origin; use the live link below for a passkey you want to keep on the deployed site.
+   Open the local URL printed by Vite. The current frontend supports Testnet Ed25519 account creation and login.
 
 ### Environment variables
 
@@ -37,9 +37,9 @@ Requirements: Node.js 22.18 or newer and npm.
 | --- | --- | --- |
 | `CHANNELS_API_KEY` | Server-side OpenZeppelin Channels Testnet key | **Yes** |
 
-The Stellar Testnet RPC, network passphrase, account WASM hash, verifiers, and relay URL are configured in the app. No public `VITE_` variables are required. For passkey deployments on Vercel, add `CHANNELS_API_KEY` in **Project Settings → Environment Variables** for **Production** and **Preview**, then redeploy. Generate the Testnet key at [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Keep it out of source control and chat; do not rename it to a `VITE_` variable. Ed25519 account creation uses Testnet Friendbot and RPC directly; a local Vite server does not run the Vercel relay function.
+The Stellar Testnet RPC, network passphrase, account WASM hash, verifiers, and relay URL are configured in the app. No public `VITE_` variables are required. The Vercel relay and `CHANNELS_API_KEY` configuration remain for the previous passkey deployment path, but the current frontend does not use them. Ed25519 account creation uses Testnet Friendbot and RPC directly; a local Vite server does not run Vercel functions.
 
-For local development, the passkey flow points to the deployed Vercel function. A local Vite server does not run the Vercel API function itself.
+Login requires the smart-account address and recovery key from the Testnet recovery details. The key is checked in the browser against the account's on-chain signer and is not saved or sent to a server.
 
 The relay rejects requests whose **simulated minimum resource fee** exceeds 5 XLM. Actual sponsorship and service-side fee limits remain controlled by OpenZeppelin Channels.
 
@@ -53,4 +53,7 @@ The relay rejects requests whose **simulated minimum resource fee** exceeds 5 XL
 
 ## On-chain proof
 
-No FamPay smart account has been confirmed on Testnet yet. Contract IDs and transaction hashes will be added here after a successful passkey deployment is verified.
+A FamPay smart account was confirmed on Stellar Testnet through the Ed25519 flow:
+
+- Smart account: [CBT5DQOZ4LVQ4WH2CMBJRV3J2XGHSNLSUFM7JT4ZA5TN3QYD337EBPTJ](https://stellar.expert/explorer/testnet/contract/CBT5DQOZ4LVQ4WH2CMBJRV3J2XGHSNLSUFM7JT4ZA5TN3QYD337EBPTJ)
+- Creation transaction: [8ed7a267cadff98b96a2412741cfd16094737074b0fc3e64c94166362b8a92f2](https://stellar.expert/explorer/testnet/tx/8ed7a267cadff98b96a2412741cfd16094737074b0fc3e64c94166362b8a92f2)

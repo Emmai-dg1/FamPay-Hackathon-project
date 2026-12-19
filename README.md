@@ -32,9 +32,15 @@ Requirements: Node.js 22.12 or newer and npm.
 
 `VITE_` variables are included in browser code. Never put API keys, relayer keys, or private keys in them. There are no server-side environment variables in this phase.
 
+For the current Vercel deployment, add **no environment variables**. The app uses `FamPay` as its default label. `VITE_APP_NAME=FamPay` is optional if you want to override that label.
+
 ## Live link
 
-Not deployed yet. Vercel deployment is pending in phase 1.
+[FamPay phase 1 preview](https://fam-pay-hackathon-project.vercel.app/)
+
+## Source
+
+[Public GitHub repository](https://github.com/Emmai-dg1/FamPay-Hackathon-project)
 
 ## On-chain proof
 

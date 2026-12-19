@@ -1,7 +1,7 @@
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
-  authMethod: 'Passkey' | 'Ed25519 recovery key'
+  authMethod: 'Ed25519 recovery key'
   signerAddress?: string
   recoverySecret?: string
 }

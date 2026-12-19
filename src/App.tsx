@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import './App.css'
-import { WalletStatus } from './components/WalletStatus'
+import { WalletDashboard } from './components/WalletDashboard'
 import {
   connectEd25519SmartAccount,
   createEd25519SmartAccount,
   generateEd25519RecoveryKey,
+  parseEd25519RecoveryDetails,
 } from './lib/ed25519Account'
 
 interface ActiveWallet {
@@ -23,8 +24,11 @@ function App() {
   const [ed25519Secret, setEd25519Secret] = useState<string | null>(null)
   const [recoveryKeySaved, setRecoveryKeySaved] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
-  const [loginContractId, setLoginContractId] = useState('')
-  const [loginSecret, setLoginSecret] = useState('')
+  const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<{
+    contractId: string
+    secretKey: string
+  } | null>(null)
+  const [recoveryDetailsFileName, setRecoveryDetailsFileName] = useState('')
 
   function handlePrepareEd25519Account(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -67,18 +71,23 @@ function App() {
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!loginRecoveryDetails) return
+
     setPendingAction('login')
     setErrorMessage(null)
 
     try {
-      const result = await connectEd25519SmartAccount(loginSecret, loginContractId)
+      const result = await connectEd25519SmartAccount(
+        loginRecoveryDetails.secretKey,
+        loginRecoveryDetails.contractId,
+      )
       setActiveWallet({
         ...result,
         action: 'signed-in',
         authMethod: 'Ed25519 recovery key',
       })
-      setLoginContractId('')
-      setLoginSecret('')
+      setLoginRecoveryDetails(null)
+      setRecoveryDetailsFileName('')
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -90,26 +99,79 @@ function App() {
     }
   }
 
+  async function handleRecoveryDetailsFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+
+    setLoginRecoveryDetails(null)
+    setRecoveryDetailsFileName('')
+    setErrorMessage(null)
+
+    if (file.size > 64 * 1024) {
+      input.value = ''
+      setErrorMessage('That file is too large. Choose the FamPay recovery-details text file.')
+      return
+    }
+
+    let contents: string
+    try {
+      contents = await file.text()
+    } catch {
+      setErrorMessage('We could not read that file. Choose the FamPay recovery-details text file.')
+      input.value = ''
+      return
+    }
+
+    input.value = ''
+    const details = parseEd25519RecoveryDetails(contents)
+    if (!details) {
+      setErrorMessage(
+        'This file is missing the smart-account address or recovery key. Choose the recovery-details file downloaded after account creation.',
+      )
+      return
+    }
+
+    setLoginRecoveryDetails(details)
+    setRecoveryDetailsFileName(file.name)
+  }
+
+  function handleLogout() {
+    setActiveWallet(null)
+    setAccountName('')
+    setEd25519Secret(null)
+    setRecoveryKeySaved(false)
+    setLoginRecoveryDetails(null)
+    setRecoveryDetailsFileName('')
+    setShowLogin(false)
+    setErrorMessage(null)
+  }
+
   return (
     <main className="auth-page">
-      <section className="auth-card" aria-labelledby="page-title">
+      <section
+        className={`auth-card${activeWallet ? ' auth-card-dashboard' : ''}`}
+        aria-labelledby={activeWallet ? 'dashboard-title' : 'page-title'}
+      >
         <div className="brand" aria-label="FamPay">
           <span className="brand-mark" aria-hidden="true">f</span>
           <span>FamPay</span>
         </div>
 
-        <header className="auth-heading">
-          <p className="eyebrow">Stellar Testnet</p>
-          <h1 id="page-title">{showLogin ? 'Log in to your account' : 'Create your account'}</h1>
-          <p className="auth-subtitle">
-            {showLogin
-              ? 'Connect with your Stellar Testnet recovery details.'
-              : 'Create a Stellar Testnet smart account with an Ed25519 recovery key.'}
-          </p>
-        </header>
+        {!activeWallet && (
+          <header className="auth-heading">
+            <p className="eyebrow">Stellar Testnet</p>
+            <h1 id="page-title">{showLogin ? 'Log in to your account' : 'Create your account'}</h1>
+            <p className="auth-subtitle">
+              {showLogin
+                ? 'Connect with your Stellar Testnet recovery details.'
+                : 'Create a Stellar Testnet smart account with an Ed25519 recovery key.'}
+            </p>
+          </header>
+        )}
 
         {activeWallet ? (
-          <WalletStatus wallet={activeWallet} />
+          <WalletDashboard wallet={activeWallet} onLogout={handleLogout} />
         ) : ed25519Secret ? (
           <section className="recovery-step" aria-labelledby="recovery-title">
             <h2 id="recovery-title">Save your recovery key</h2>
@@ -163,57 +225,37 @@ function App() {
           </section>
         ) : showLogin ? (
           <form className="wallet-form" onSubmit={(event) => void handleLogin(event)}>
-            <label htmlFor="login-contract-id">Smart account address</label>
+            <label htmlFor="recovery-details-file">Recovery details file</label>
             <input
-              id="login-contract-id"
-              name="contractId"
-              type="text"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              maxLength={56}
-              required
-              placeholder="C..."
-              value={loginContractId}
-              onChange={(event) => setLoginContractId(event.target.value)}
+              id="recovery-details-file"
+              name="recoveryDetails"
+              type="file"
+              accept=".txt,text/plain"
+              onChange={(event) => void handleRecoveryDetailsFile(event)}
               disabled={pendingAction !== null}
             />
             <p className="recovery-note">
-              Find both values in the FamPay Testnet recovery-details file you downloaded after
-              account creation.
+              Choose the file downloaded after account creation. FamPay reads it locally; it is
+              never uploaded.
             </p>
-            <label htmlFor="login-recovery-key">Ed25519 recovery key</label>
-            <input
-              id="login-recovery-key"
-              name="recoveryKey"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              required
-              placeholder="Testnet secret key"
-              value={loginSecret}
-              onChange={(event) => setLoginSecret(event.target.value)}
-              disabled={pendingAction !== null}
-            />
+            {recoveryDetailsFileName && (
+              <p className="recovery-note">Loaded {recoveryDetailsFileName}</p>
+            )}
             <button
               className="button button-primary"
               type="submit"
-              disabled={pendingAction !== null}
+              disabled={!loginRecoveryDetails || pendingAction !== null}
             >
               {pendingAction === 'login' && <span className="spinner" aria-hidden="true" />}
-              {pendingAction === 'login' ? 'Checking Stellar Testnet…' : 'Log in'}
+              {pendingAction === 'login' ? 'Verifying on Stellar Testnet…' : 'Log in'}
             </button>
-            <p className="recovery-note">
-              Your key is checked against the account's on-chain signer and is not saved by FamPay.
-              Testnet keys only; never enter a Mainnet key.
-            </p>
             <button
               className="button button-secondary"
               type="button"
               onClick={() => {
                 setShowLogin(false)
-                setLoginContractId('')
-                setLoginSecret('')
+                setLoginRecoveryDetails(null)
+                setRecoveryDetailsFileName('')
                 setErrorMessage(null)
               }}
               disabled={pendingAction !== null}

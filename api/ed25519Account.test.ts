@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Signer } from 'smart-account-kit-bindings'
-import { matchesEd25519Signer } from '../src/lib/ed25519Account.ts'
+import {
+  matchesEd25519Signer,
+  parseEd25519RecoveryDetails,
+} from '../src/lib/ed25519Account.ts'
 
 const verifierAddress = 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4'
 const publicKey = new Uint8Array(32).fill(7)
@@ -32,4 +35,17 @@ test('rejects delegated signers', () => {
   }
 
   assert.equal(matchesEd25519Signer(delegatedSigner, publicKey), false)
+})
+
+test('parses both account address and secret key from recovery details', () => {
+  assert.deepEqual(
+    parseEd25519RecoveryDetails(
+      'FamPay Stellar Testnet Ed25519 recovery details\n\nSmart account: C123\nSecret key: S456\n',
+    ),
+    { contractId: 'C123', secretKey: 'S456' },
+  )
+})
+
+test('does not accept a key-only recovery file for login', () => {
+  assert.equal(parseEd25519RecoveryDetails('Secret key: S456\n'), null)
 })

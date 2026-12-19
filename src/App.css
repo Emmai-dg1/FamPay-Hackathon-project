@@ -18,6 +18,10 @@
   box-shadow: 0 1.25rem 3.5rem rgb(28 54 37 / 8%);
 }
 
+.auth-card-dashboard {
+  width: min(100%, 46rem);
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -97,6 +101,24 @@
 
 .wallet-form > input::placeholder {
   color: #9aa39b;
+}
+
+.wallet-form > input[type='file'] {
+  padding: 0.45rem;
+  color: #59665f;
+  font-size: 0.8rem;
+}
+
+.wallet-form > input[type='file']::file-selector-button {
+  margin-right: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #d5dbd2;
+  border-radius: 0.55rem;
+  background: #f7faf4;
+  color: #244b32;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .wallet-form > input:focus-visible,
@@ -198,19 +220,6 @@
   margin-top: 0.2rem;
 }
 
-.recovery-details {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 0.9rem;
-}
-
-.recovery-details p {
-  margin: 0;
-  color: #59665f;
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-
 .recovery-note {
   margin: 0;
   color: #59665f;
@@ -238,72 +247,118 @@
   line-height: 1.5;
 }
 
-.wallet-status {
-  padding: 1.4rem 0 0.4rem;
-  text-align: center;
-}
-
-.success-mark {
+.wallet-dashboard {
   display: grid;
-  width: 2.6rem;
-  height: 2.6rem;
-  margin: 0 auto 0.8rem;
-  place-items: center;
-  border-radius: 50%;
-  background: #eaf5df;
-  color: #315d3b;
-  font-size: 1.2rem;
-  font-weight: 750;
+  gap: 1rem;
 }
 
-.wallet-status h2 {
+.dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dashboard-header .eyebrow {
+  margin-top: 0;
+}
+
+.dashboard-header h1 {
   margin: 0;
   color: #172b24;
-  font-size: 1.2rem;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
+  letter-spacing: -0.045em;
+  line-height: 1.25;
 }
 
-.wallet-status > p {
-  margin: 0.5rem 0 0;
+.dashboard-intro {
+  margin: 0.55rem 0 0;
   color: #59665f;
   font-size: 0.86rem;
   line-height: 1.5;
 }
 
-.wallet-details {
-  display: grid;
-  gap: 0.9rem;
-  margin: 1.3rem 0 0;
-  padding: 1rem;
-  border: 1px solid #e5e9e1;
-  border-radius: 0.85rem;
-  background: #fbfcf9;
-  text-align: left;
-}
-
-.wallet-details dt {
-  color: #66746b;
-  font-size: 0.72rem;
-  font-weight: 650;
-}
-
-.wallet-details dd {
-  margin: 0.3rem 0 0;
-  color: #172b24;
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
-}
-
-.wallet-details a {
+.network-pill,
+.coming-soon {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  background: #eaf5df;
   color: #315d3b;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.dashboard-panel,
+.dashboard-recovery {
+  padding: 1.1rem;
+  border: 1px solid #e5e9e1;
+  border-radius: 1rem;
+  background: #fbfcf9;
+}
+
+.dashboard-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.dashboard-panel-heading h2,
+.dashboard-recovery h2 {
+  margin: 0;
+  color: #172b24;
+  font-size: 0.98rem;
+  letter-spacing: -0.02em;
+}
+
+.text-link {
+  color: #315d3b;
+  font-size: 0.78rem;
   font-weight: 650;
   text-underline-offset: 0.15em;
 }
 
-.wallet-status .next-step-note {
-  margin-top: 1rem;
-  color: #7a827d;
-  font-size: 0.78rem;
+.dashboard-address {
+  display: block;
+  margin-top: 0.8rem;
+  color: #263d31;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.dashboard-recovery {
+  display: grid;
+  gap: 0.8rem;
+  border-color: #dbe8d3;
+  background: #f6faf2;
+}
+
+.dashboard-recovery p,
+.dashboard-activity > p {
+  margin: 0.45rem 0 0;
+  color: #59665f;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.dashboard-activity {
+  min-height: 7rem;
+}
+
+.dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.2rem;
+}
+
+.dashboard-footer .button {
+  width: auto;
+  min-width: 8rem;
 }
 
 .card-footer {
@@ -325,6 +380,21 @@
   .auth-card {
     padding: 1.35rem;
     border-radius: 1.35rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard-header {
+    flex-direction: column-reverse;
+  }
+
+  .dashboard-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dashboard-footer .button {
+    width: 100%;
   }
 }
 

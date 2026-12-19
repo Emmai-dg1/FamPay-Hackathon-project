@@ -1,42 +1,51 @@
 # FamPay
 
-FamPay is a hackathon project exploring a family allowance wallet on Stellar. A parent will be able to fund a smart account and set a daily spending limit for a family member, who can use a passkey to authorize payments.
+FamPay is a Stellar Testnet prototype for family allowances. The planned product lets a parent fund a smart account and set a daily spending limit for a family member, who authorizes activity with a passkey.
 
 ## Who it is for
 
-Families who want to send and manage money for relatives, including across borders.
+Families sending money to relatives, including across borders, who want simple wallet access and spending guardrails.
 
 ## Current status
 
-**Phase 1 scaffold only.** This version is a static welcome screen. Passkeys, smart accounts, spending policies, payments, and sponsored transactions are not connected or implemented yet. It does not hold or move funds.
+**Phase 2 implementation.** The app uses the OpenZeppelin Smart Account Kit to create a passkey-backed smart account. A narrowly scoped Vercel function validates and simulates only the approved wallet deployment, then submits it through OpenZeppelin Channels with a server-side API key.
+
+The testnet relay must be configured before account creation works. No account has yet been confirmed by the project maintainers, so the on-chain proof section is empty. Sending funds, receiving stablecoins, and daily spending-limit policies are not implemented. This is a testnet hackathon prototype, not a production wallet.
 
 ## How to run
 
-Requirements: Node.js 22.12 or newer and npm.
+Requirements: Node.js 22.18 or newer and npm.
 
 1. Copy `.env.example` to `.env`.
-2. Install dependencies with `npm install`.
+2. Install dependencies:
+
+   ```sh
+   npm install
+   ```
+
 3. Start the demo with this one command:
 
    ```sh
    npm run dev
    ```
 
-   Open the local URL printed by Vite.
+   Open the local URL printed by Vite. Local passkeys are tied to the local origin; use the live link below for a passkey you want to keep on the deployed site.
 
 ### Environment variables
 
 | Variable | Purpose | Secret? |
 | --- | --- | --- |
-| `VITE_APP_NAME` | Label shown in the page header | No |
+| `CHANNELS_API_KEY` | Server-side OpenZeppelin Channels Testnet key | **Yes** |
 
-`VITE_` variables are included in browser code. Never put API keys, relayer keys, or private keys in them. There are no server-side environment variables in this phase.
+The Stellar Testnet RPC, network passphrase, account WASM hash, verifier, and relay URL are configured in the app. No public `VITE_` variables are required. For Vercel, add `CHANNELS_API_KEY` in **Project Settings → Environment Variables** for **Production** and **Preview**, then redeploy. Generate the Testnet key at [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Keep it out of source control and chat; do not rename it to a `VITE_` variable. No other Vercel environment variables are required.
 
-For the current Vercel deployment, add **no environment variables**. The app uses `FamPay` as its default label. `VITE_APP_NAME=FamPay` is optional if you want to override that label.
+For local development, the app points to the deployed Vercel function. A local Vite server does not run the Vercel API function itself.
+
+The relay rejects requests whose **simulated minimum resource fee** exceeds 5 XLM. Actual sponsorship and service-side fee limits remain controlled by OpenZeppelin Channels.
 
 ## Live link
 
-[FamPay phase 1 preview](https://fam-pay-hackathon-project.vercel.app/)
+[FamPay Testnet preview](https://fam-pay-hackathon-project.vercel.app/)
 
 ## Source
 
@@ -44,4 +53,4 @@ For the current Vercel deployment, add **no environment variables**. The app use
 
 ## On-chain proof
 
-No contracts have been deployed and no transactions have been submitted. There are no contract IDs or transaction hashes to report yet.
+No FamPay smart account has been confirmed on Testnet yet. Contract IDs and transaction hashes will be added here after a successful passkey deployment is verified.

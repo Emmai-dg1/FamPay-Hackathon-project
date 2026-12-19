@@ -7,7 +7,6 @@ import { createSmartAccountKit } from './lib/smartAccountKit'
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
-  action: 'created' | 'signed-in'
   authMethod: 'Passkey' | 'Ed25519 recovery key'
   recoverySecret?: string
 }
@@ -16,7 +15,7 @@ function App() {
   const kit = useMemo(() => createSmartAccountKit(), [])
   const [accountName, setAccountName] = useState('')
   const [pendingAction, setPendingAction] = useState<
-    'create' | 'create-platform' | 'create-external' | 'create-ed25519' | 'sign-in' | null
+    'create' | 'create-platform' | 'create-external' | 'create-ed25519' | null
   >(null)
   const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -68,11 +67,10 @@ function App() {
       setActiveWallet({
         contractId: result.contractId,
         transactionHash: result.submitResult.hash,
-        action: 'created',
         authMethod: 'Passkey',
       })
     } catch (error) {
-      setErrorMessage(getFriendlyError(error, 'create'))
+      setErrorMessage(getFriendlyError(error))
       setShowSecurityKeyFallback(isPasskeyDismissal(error))
     } finally {
       setPendingAction(null)
@@ -101,7 +99,6 @@ function App() {
       const result = await createEd25519SmartAccount(ed25519Secret)
       setActiveWallet({
         ...result,
-        action: 'created',
         authMethod: 'Ed25519 recovery key',
         recoverySecret: ed25519Secret,
       })
@@ -113,32 +110,6 @@ function App() {
           ? error.message
           : 'We could not deploy the Testnet account. Your recovery key is still available above; retry when the network is available.',
       )
-    } finally {
-      setPendingAction(null)
-    }
-  }
-
-  async function handleSignIn() {
-    setPendingAction('sign-in')
-    setErrorMessage(null)
-    setShowSecurityKeyFallback(false)
-
-    try {
-      const result = await kit.connectWallet({ prompt: true })
-      if (!result) {
-        setErrorMessage(
-          'We could not find a wallet for that passkey. Try another passkey, or create a wallet on this device.',
-        )
-        return
-      }
-
-      setActiveWallet({
-        contractId: result.contractId,
-        action: 'signed-in',
-        authMethod: 'Passkey',
-      })
-    } catch (error) {
-      setErrorMessage(getFriendlyError(error, 'sign-in'))
     } finally {
       setPendingAction(null)
     }
@@ -246,17 +217,6 @@ function App() {
               Create with Ed25519 recovery key
             </button>
 
-            <div className="auth-divider"><span>Already have a passkey account?</span></div>
-
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={handleSignIn}
-              disabled={pendingAction !== null}
-            >
-              {pendingAction === 'sign-in' && <span className="spinner" aria-hidden="true" />}
-              {pendingAction === 'sign-in' ? 'Checking your passkey…' : 'Log in with passkey'}
-            </button>
           </>
         )}
 
@@ -321,14 +281,11 @@ function downloadRecoveryKey(secretKey: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string {
+function getFriendlyError(error: unknown): string {
   const detail = error instanceof Error ? error.message : ''
-  const actionLabel = action === 'create' ? 'creating your account' : 'logging you in'
 
   if (isPasskeyDismissal(error)) {
-    return action === 'create'
-      ? 'Passkey creation was cancelled or your passkey provider could not complete it. In Chrome, choose "Save another way" and try Windows Hello or a security key, or check your Google Password Manager connection.'
-      : 'Passkey sign-in was cancelled or your passkey provider could not complete it. Try again and choose the passkey for this wallet.'
+    return 'Passkey creation was cancelled or your passkey provider could not complete it. In Chrome, choose "Save another way" and try Windows Hello or a security key, or check your Google Password Manager connection.'
   }
 
   if (hasErrorName(error, 'NotSupportedError')) {
@@ -343,11 +300,7 @@ function getFriendlyError(error: unknown, action: 'create' | 'sign-in'): string 
     return 'We cannot reach Stellar Testnet right now. Check your connection and try again.'
   }
 
-  if (action === 'sign-in' && /not found|no wallet|credential/i.test(detail)) {
-    return 'We could not find a wallet for that passkey. Try another passkey, or create a wallet on this device.'
-  }
-
-  return `We could not finish ${actionLabel}. Please try again. If it keeps happening, check your connection.`
+  return 'We could not finish creating your account. Please try again. If it keeps happening, check your connection.'
 }
 
 function isPasskeyDismissal(error: unknown): boolean {

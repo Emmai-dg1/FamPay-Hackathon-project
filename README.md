@@ -8,7 +8,7 @@ Families sending money to relatives, including across borders, who want simple w
 
 ## Current status
 
-**Phase 2 account creation and sign-in screen.** Passkey accounts use the OpenZeppelin Smart Account Kit and a narrowly scoped Vercel relay. There is also a Testnet-only Ed25519 creation option: it generates a Stellar recovery key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC.
+**Phase 2 account creation screen.** Passkey accounts use the OpenZeppelin Smart Account Kit and a narrowly scoped Vercel relay. There is also a Testnet-only Ed25519 creation option: it generates a Stellar recovery key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC.
 
 Passkey account creation requires the Testnet relay to be configured. Ed25519 account creation does not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the recovery details securely, and never use this flow with a valuable or Mainnet key. Ed25519 sign-in and transaction controls, transfers, balances, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
 

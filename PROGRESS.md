@@ -1,9 +1,9 @@
 # Progress
 
-## Phase 2 — smart-account creation and login screen
+## Phase 2 — smart-account creation screen
 
-- **Screen:** centered, responsive account creation/login card with a name input, passkey creation, an Ed25519 recovery-key alternative, and passkey login.
-- **Passkey behavior:** account creation uses Smart Account Kit and the existing Vercel relay; login uses the SDK's `connectWallet({ prompt: true })`.
+- **Screen:** centered, responsive account-creation card with a name input, passkey creation, and an Ed25519 recovery-key alternative.
+- **Passkey behavior:** account creation uses Smart Account Kit and the existing Vercel relay.
 - **Ed25519 behavior:** generates a Testnet signer in the browser, requires the user to save its recovery key, funds the signer through Friendbot, and deploys directly through Stellar RPC. FamPay does not persist or receive the secret.
 - **Relay protections:** passkey submissions are restricted by a server-side Vercel relay to the approved Testnet smart-account deployment.
 - **Relay protections:** checks the deployment WASM, shared deployer, WebAuthn verifier, credential-derived address salt, one signer, no constructor policies, one matching authorization entry, Testnet simulation, and a 5 XLM simulated minimum resource-fee limit. OpenZeppelin Channels controls the actual sponsored fee.

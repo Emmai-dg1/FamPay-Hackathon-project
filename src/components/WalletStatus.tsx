@@ -1,7 +1,6 @@
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
-  action: 'created' | 'signed-in'
   authMethod: 'Passkey' | 'Ed25519 recovery key'
   signerAddress?: string
   recoverySecret?: string
@@ -12,16 +11,12 @@ interface WalletStatusProps {
 }
 
 export function WalletStatus({ wallet }: WalletStatusProps) {
-  const isNewWallet = wallet.action === 'created'
-
   return (
     <section className="wallet-status" aria-live="polite">
       <span className="success-mark" aria-hidden="true">✓</span>
-      <h2>{isNewWallet ? 'Your wallet is ready' : 'Welcome back'}</h2>
+      <h2>Your wallet is ready</h2>
       <p>
-        {isNewWallet
-          ? `Your ${wallet.authMethod} smart account was created on Stellar Testnet.`
-          : `You are signed in with your ${wallet.authMethod}.`}
+        Your {wallet.authMethod} smart account was created on Stellar Testnet.
       </p>
       {wallet.authMethod === 'Ed25519 recovery key' && (
         <div className="recovery-details">

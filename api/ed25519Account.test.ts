@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Signer } from 'smart-account-kit-bindings'
 import {
+  formatEd25519RecoveryDetails,
   matchesEd25519Signer,
   parseEd25519RecoveryDetails,
 } from '../src/lib/ed25519Account.ts'
@@ -44,6 +45,22 @@ test('parses both account address and secret key from recovery details', () => {
     ),
     { contractId: 'C123', secretKey: 'S456', transactionHash: 'TX789' },
   )
+})
+
+test('downloaded recovery details include the account address required for login', () => {
+  const contents = formatEd25519RecoveryDetails({
+    contractId: 'C123',
+    signerAddress: 'G456',
+    secretKey: 'S789',
+    transactionHash: 'TX012',
+  })
+
+  assert.match(contents, /^Smart account: C123$/m)
+  assert.deepEqual(parseEd25519RecoveryDetails(contents), {
+    contractId: 'C123',
+    secretKey: 'S789',
+    transactionHash: 'TX012',
+  })
 })
 
 test('does not accept a key-only recovery file for login', () => {

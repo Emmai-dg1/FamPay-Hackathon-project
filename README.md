@@ -10,7 +10,7 @@ Families sending money to relatives, including across borders, who want simple w
 
 **Phase 2 account creation, login, and dashboard.** Account creation uses a Testnet-only Ed25519 recovery key: it generates a key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC. Login reads the recovery-details file locally, then checks that its key matches an on-chain Ed25519 signer. The key is not saved or sent to the server. Passkey account creation is currently removed from the frontend.
 
-Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the recovery details securely, and never use this flow with a valuable or Mainnet key. Transaction controls, transfers, balances, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
+Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the displayed key before deployment. After account creation, download the complete login and recovery file from the wallet dashboard; it contains both the smart-account address and secret key. Use that file for future logins, with no separate address entry. Never use this flow with a valuable or Mainnet key. Transaction controls, transfers, balances, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
 
 ## How to run
 
@@ -39,7 +39,7 @@ Requirements: Node.js 22.18 or newer and npm.
 
 The Stellar Testnet RPC, network passphrase, account WASM hash, verifiers, and relay URL are configured in the app. No public `VITE_` variables are required. The Vercel relay and `CHANNELS_API_KEY` configuration remain for the previous passkey deployment path, but the current frontend does not use them. Ed25519 account creation uses Testnet Friendbot and RPC directly; a local Vite server does not run Vercel functions.
 
-After creation, download the recovery-details file from the wallet dashboard. Login uses that file to retrieve the account address and recovery key without asking the user to enter either manually.
+After creation, download the login and recovery file from the wallet dashboard. Login reads the smart-account address and recovery key from that file locally; no separate address entry is required. The key displayed before deployment is not the login file because the smart-account address does not exist until deployment succeeds.
 
 The relay rejects requests whose **simulated minimum resource fee** exceeds 5 XLM. Actual sponsorship and service-side fee limits remain controlled by OpenZeppelin Channels.
 

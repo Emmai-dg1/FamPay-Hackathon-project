@@ -111,6 +111,26 @@ export function matchesEd25519Signer(signer: Signer, publicKey: Uint8Array): boo
   )
 }
 
+export function formatEd25519RecoveryDetails(details: {
+  contractId: string
+  signerAddress: string
+  secretKey: string
+  transactionHash?: string
+}): string {
+  return [
+    'FamPay Stellar Testnet Ed25519 login and recovery details',
+    '',
+    'Keep this file private. Anyone with the secret key can control the associated account.',
+    'This is a Testnet-only key. Do not use it on Mainnet.',
+    '',
+    `Smart account: ${details.contractId}`,
+    `Signer address: ${details.signerAddress}`,
+    `Secret key: ${details.secretKey}`,
+    ...(details.transactionHash ? [`Creation transaction: ${details.transactionHash}`] : []),
+    '',
+  ].join('\n')
+}
+
 export function parseEd25519RecoveryDetails(
   contents: string,
 ): { contractId: string; secretKey: string; transactionHash?: string } | null {

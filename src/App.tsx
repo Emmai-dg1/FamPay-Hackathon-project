@@ -23,6 +23,7 @@ function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [ed25519Secret, setEd25519Secret] = useState<string | null>(null)
   const [recoveryKeySaved, setRecoveryKeySaved] = useState(false)
+  const [recoveryKeyCopied, setRecoveryKeyCopied] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
   const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<{
     contractId: string
@@ -41,6 +42,20 @@ function App() {
     setErrorMessage(null)
     setEd25519Secret(generateEd25519RecoveryKey())
     setRecoveryKeySaved(false)
+    setRecoveryKeyCopied(false)
+  }
+
+  async function handleCopyRecoveryKey() {
+    if (!ed25519Secret) return
+
+    try {
+      await navigator.clipboard.writeText(ed25519Secret)
+      setRecoveryKeyCopied(true)
+      setErrorMessage(null)
+    } catch {
+      setRecoveryKeyCopied(false)
+      setErrorMessage('Could not copy the key. Select and copy the key shown above, then save it securely.')
+    }
   }
 
   async function handleCreateEd25519Account() {
@@ -59,6 +74,7 @@ function App() {
       })
       setEd25519Secret(null)
       setRecoveryKeySaved(false)
+      setRecoveryKeyCopied(false)
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -129,7 +145,7 @@ function App() {
     const details = parseEd25519RecoveryDetails(contents)
     if (!details) {
       setErrorMessage(
-        'This file is missing the smart-account address or recovery key. Choose the recovery-details file downloaded after account creation.',
+        'This file does not contain both the smart-account address and recovery key. Choose the login and recovery file downloaded from your wallet after account creation; you do not need to enter the address separately.',
       )
       return
     }
@@ -143,6 +159,7 @@ function App() {
     setAccountName('')
     setEd25519Secret(null)
     setRecoveryKeySaved(false)
+    setRecoveryKeyCopied(false)
     setLoginRecoveryDetails(null)
     setRecoveryDetailsFileName('')
     setShowLogin(false)
@@ -183,10 +200,16 @@ function App() {
             <button
               className="button button-secondary"
               type="button"
-              onClick={() => downloadRecoveryKey(ed25519Secret)}
+              onClick={() => void handleCopyRecoveryKey()}
+              disabled={pendingAction !== null}
             >
-              Download recovery key
+              {recoveryKeyCopied ? 'Recovery key copied' : 'Copy recovery key'}
             </button>
+            <p className="recovery-note">
+              Save this key before continuing. After the account is created, download the complete
+              login and recovery file from your wallet. That file includes both the key and your
+              smart-account address.
+            </p>
             <label className="recovery-confirmation">
               <input
                 type="checkbox"
@@ -215,6 +238,7 @@ function App() {
               onClick={() => {
                 setEd25519Secret(null)
                 setRecoveryKeySaved(false)
+                setRecoveryKeyCopied(false)
                 setErrorMessage(null)
               }}
               disabled={pendingAction !== null}
@@ -234,8 +258,9 @@ function App() {
               disabled={pendingAction !== null}
             />
             <p className="recovery-note">
-              Choose the file downloaded after account creation. FamPay reads it locally; it is
-              never uploaded.
+              Choose the complete login and recovery file downloaded from your wallet after
+              account creation. It contains your smart-account address and recovery key, so you
+              do not need to enter the address. FamPay reads the file locally; it is never uploaded.
             </p>
             {recoveryDetailsFileName && (
               <p className="recovery-note">Loaded {recoveryDetailsFileName}</p>
@@ -309,24 +334,6 @@ function App() {
       </section>
     </main>
   )
-}
-
-function downloadRecoveryKey(secretKey: string) {
-  const content = [
-    'FamPay Stellar Testnet Ed25519 recovery key',
-    '',
-    'Keep this file private. Anyone with this key can control the associated account.',
-    'This is a Testnet-only key. Do not use it on Mainnet.',
-    '',
-    `Secret key: ${secretKey}`,
-    '',
-  ].join('\n')
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'fampay-testnet-recovery-key.txt'
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export default App

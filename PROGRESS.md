@@ -4,7 +4,7 @@
 
 - **Screen:** responsive account card with Ed25519 account creation, recovery-file login, and a wallet dashboard after either flow.
 - **Account creation:** passkey creation was removed from the frontend; Ed25519 deployment uses Testnet Friendbot and Stellar RPC.
-- **Login:** reads the recovery-details file locally and confirms the key's public key is registered on-chain. The key is not saved or sent to the server; users do not need to type the account address.
+- **Login:** reads the complete recovery-details file locally and confirms the key's public key is registered on-chain. The post-deployment file includes the smart-account address and key; users do not need to type the address. The pre-deployment key display is not a login file.
 - **Ed25519 behavior:** generates a Testnet signer in the browser, requires the user to save its recovery key, funds the signer through Friendbot, and deploys directly through Stellar RPC. FamPay does not persist or receive the secret.
 - **Relay protections:** passkey submissions are restricted by a server-side Vercel relay to the approved Testnet smart-account deployment.
 - **Relay protections:** checks the deployment WASM, shared deployer, WebAuthn verifier, credential-derived address salt, one signer, no constructor policies, one matching authorization entry, Testnet simulation, and a 5 XLM simulated minimum resource-fee limit. OpenZeppelin Channels controls the actual sponsored fee.

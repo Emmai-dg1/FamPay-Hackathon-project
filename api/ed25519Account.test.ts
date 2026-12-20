@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import type { Signer } from 'smart-account-kit-bindings'
 import {
+  deriveEd25519SmartAccountAddress,
   formatEd25519RecoveryDetails,
   matchesEd25519Signer,
   parseEd25519RecoveryDetails,
@@ -65,4 +67,14 @@ test('downloaded recovery details include the account address required for login
 
 test('does not accept a key-only recovery file for login', () => {
   assert.equal(parseEd25519RecoveryDetails('Secret key: S456\n'), null)
+})
+
+test('derives a stable smart-account address from a recovery key', () => {
+  const recoveryKey = Keypair.random().secret()
+  const anotherRecoveryKey = Keypair.random().secret()
+  const address = deriveEd25519SmartAccountAddress(recoveryKey)
+
+  assert.equal(address, deriveEd25519SmartAccountAddress(recoveryKey))
+  assert.notEqual(address, deriveEd25519SmartAccountAddress(anotherRecoveryKey))
+  assert.equal(StrKey.isValidContract(address), true)
 })

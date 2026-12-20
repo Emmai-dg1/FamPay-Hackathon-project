@@ -272,6 +272,27 @@ input {
   margin: 0;
 }
 
+.legacy-login {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.legacy-login summary {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.legacy-login > .recovery-note {
+  margin-top: 0.7rem;
+}
+
+.legacy-login .wallet-form {
+  margin-top: 0.75rem;
+}
+
 .spinner {
   width: 1rem;
   height: 1rem;

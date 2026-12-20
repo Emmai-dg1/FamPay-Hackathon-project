@@ -1,4 +1,4 @@
-import { Keypair, Networks, StrKey } from '@stellar/stellar-sdk'
+import { Address, Keypair, Networks, StrKey, hash, xdr } from '@stellar/stellar-sdk'
 import { Server } from '@stellar/stellar-sdk/rpc'
 import { Client } from 'smart-account-kit-bindings'
 import type { Signer } from 'smart-account-kit-bindings'
@@ -22,7 +22,7 @@ export async function createEd25519SmartAccount(secretKey: string): Promise<{
   const server = new Server(TESTNET_RPC_URL)
   await server.requestAirdrop(keypair.publicKey())
 
-  const salt = crypto.getRandomValues(new Uint8Array(32))
+  const salt = keypair.rawPublicKey()
   const deployment = await Client.deploy(
     {
       signers: [
@@ -60,18 +60,17 @@ export async function createEd25519SmartAccount(secretKey: string): Promise<{
 
 export async function connectEd25519SmartAccount(
   secretKey: string,
-  contractId: string,
+  contractId?: string,
 ): Promise<{ contractId: string; signerAddress: string }> {
-  const normalizedContractId = contractId.trim()
-  if (!StrKey.isValidContract(normalizedContractId)) {
-    throw new Error('Enter a valid Stellar Testnet smart-account address.')
-  }
-
-  let keypair: Keypair
-  try {
-    keypair = Keypair.fromSecret(secretKey.trim())
-  } catch {
-    throw new Error('The recovery key is invalid. Check your Testnet recovery details.')
+  const keypair = parseRecoveryKey(secretKey)
+  let normalizedContractId: string
+  if (contractId === undefined) {
+    normalizedContractId = deriveSmartAccountAddress(keypair.publicKey(), keypair.rawPublicKey())
+  } else {
+    normalizedContractId = contractId.trim()
+    if (!StrKey.isValidContract(normalizedContractId)) {
+      throw new Error('The recovery file does not contain a valid smart-account address.')
+    }
   }
 
   const client = new Client({
@@ -98,6 +97,34 @@ export async function connectEd25519SmartAccount(
   }
 
   throw new Error('This recovery key does not match a signer on that smart account.')
+}
+
+export function deriveEd25519SmartAccountAddress(secretKey: string): string {
+  const keypair = parseRecoveryKey(secretKey)
+  return deriveSmartAccountAddress(keypair.publicKey(), keypair.rawPublicKey())
+}
+
+function deriveSmartAccountAddress(signerAddress: string, salt: Uint8Array): string {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: hash(new TextEncoder().encode(Networks.TESTNET)),
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({
+          address: Address.fromString(signerAddress).toScAddress(),
+          salt,
+        }),
+      ),
+    }),
+  )
+  return StrKey.encodeContract(hash(preimage.toXdr()))
+}
+
+function parseRecoveryKey(secretKey: string): Keypair {
+  try {
+    return Keypair.fromSecret(secretKey.trim())
+  } catch {
+    throw new Error('The recovery key is invalid. Check your Testnet recovery key.')
+  }
 }
 
 export function matchesEd25519Signer(signer: Signer, publicKey: Uint8Array): boolean {

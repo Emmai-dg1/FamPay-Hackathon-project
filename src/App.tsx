@@ -16,6 +16,12 @@ interface ActiveWallet {
   recoverySecret?: string
 }
 
+interface RecoveryDetails {
+  contractId: string
+  secretKey: string
+  transactionHash?: string
+}
+
 function App() {
   const [accountName, setAccountName] = useState('')
   const [pendingAction, setPendingAction] = useState<'create-ed25519' | 'login' | null>(null)
@@ -25,11 +31,8 @@ function App() {
   const [recoveryKeySaved, setRecoveryKeySaved] = useState(false)
   const [recoveryKeyCopied, setRecoveryKeyCopied] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
-  const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<{
-    contractId: string
-    secretKey: string
-    transactionHash?: string
-  } | null>(null)
+  const [loginRecoveryKey, setLoginRecoveryKey] = useState('')
+  const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<RecoveryDetails | null>(null)
   const [recoveryDetailsFileName, setRecoveryDetailsFileName] = useState('')
 
   function handlePrepareEd25519Account(event: FormEvent<HTMLFormElement>) {
@@ -86,24 +89,29 @@ function App() {
     }
   }
 
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+  async function handleLogin(
+    event: FormEvent<HTMLFormElement>,
+    recoveryDetails?: RecoveryDetails,
+  ) {
     event.preventDefault()
-    if (!loginRecoveryDetails) return
+    const secretKey = recoveryDetails?.secretKey ?? loginRecoveryKey
+    if (!secretKey.trim()) return
 
     setPendingAction('login')
     setErrorMessage(null)
 
     try {
       const result = await connectEd25519SmartAccount(
-        loginRecoveryDetails.secretKey,
-        loginRecoveryDetails.contractId,
+        secretKey,
+        recoveryDetails?.contractId,
       )
       setActiveWallet({
         ...result,
-        transactionHash: loginRecoveryDetails.transactionHash,
+        transactionHash: recoveryDetails?.transactionHash,
         action: 'signed-in',
         authMethod: 'Ed25519 recovery key',
       })
+      setLoginRecoveryKey('')
       setLoginRecoveryDetails(null)
       setRecoveryDetailsFileName('')
     } catch (error) {
@@ -160,6 +168,7 @@ function App() {
     setEd25519Secret(null)
     setRecoveryKeySaved(false)
     setRecoveryKeyCopied(false)
+    setLoginRecoveryKey('')
     setLoginRecoveryDetails(null)
     setRecoveryDetailsFileName('')
     setShowLogin(false)
@@ -183,7 +192,7 @@ function App() {
           <h1 id="page-title">{showLogin ? 'Log in to your account' : 'Create your account'}</h1>
           <p className="auth-subtitle">
             {showLogin
-              ? 'Connect with your Stellar Testnet recovery details.'
+            ? 'Enter your recovery key to log in from any device.'
               : 'Create a Stellar Testnet smart account with an Ed25519 recovery key.'}
           </p>
         </header>
@@ -247,37 +256,73 @@ function App() {
             </button>
           </section>
         ) : showLogin ? (
-          <form className="wallet-form" onSubmit={(event) => void handleLogin(event)}>
-            <label htmlFor="recovery-details-file">Recovery details file</label>
-            <input
-              id="recovery-details-file"
-              name="recoveryDetails"
-              type="file"
-              accept=".txt,text/plain"
-              onChange={(event) => void handleRecoveryDetailsFile(event)}
-              disabled={pendingAction !== null}
-            />
-            <p className="recovery-note">
-              Choose the complete login and recovery file downloaded from your wallet after
-              account creation. It contains your smart-account address and recovery key, so you
-              do not need to enter the address. FamPay reads the file locally; it is never uploaded.
-            </p>
-            {recoveryDetailsFileName && (
-              <p className="recovery-note">Loaded {recoveryDetailsFileName}</p>
-            )}
-            <button
-              className="button button-primary"
-              type="submit"
-              disabled={!loginRecoveryDetails || pendingAction !== null}
-            >
-              {pendingAction === 'login' && <span className="spinner" aria-hidden="true" />}
-              {pendingAction === 'login' ? 'Verifying on Stellar Testnet…' : 'Log in'}
-            </button>
+          <>
+            <form className="wallet-form" onSubmit={(event) => void handleLogin(event)}>
+              <label htmlFor="login-recovery-key">Recovery key</label>
+              <input
+                id="login-recovery-key"
+                name="recoveryKey"
+                type="password"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                required
+                placeholder="Enter your Stellar recovery key"
+                value={loginRecoveryKey}
+                onChange={(event) => setLoginRecoveryKey(event.target.value)}
+                disabled={pendingAction !== null}
+              />
+              <p className="recovery-note">
+                New wallets use a stable address derived from this key. Your key is checked locally
+                against the account on Stellar Testnet.
+              </p>
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={!loginRecoveryKey.trim() || pendingAction !== null}
+              >
+                {pendingAction === 'login' && <span className="spinner" aria-hidden="true" />}
+                {pendingAction === 'login' ? 'Verifying on Stellar Testnet…' : 'Log in'}
+              </button>
+            </form>
+            <details className="legacy-login">
+              <summary>My wallet was created before key-only login</summary>
+              <p className="recovery-note">
+                Older wallets used a random account address. Sign in to those with the complete
+                recovery-details file downloaded after creation.
+              </p>
+              <form
+                className="wallet-form"
+                onSubmit={(event) => void handleLogin(event, loginRecoveryDetails ?? undefined)}
+              >
+                <label htmlFor="recovery-details-file">Existing wallet recovery file</label>
+                <input
+                  id="recovery-details-file"
+                  name="recoveryDetails"
+                  type="file"
+                  accept=".txt,text/plain"
+                  onChange={(event) => void handleRecoveryDetailsFile(event)}
+                  disabled={pendingAction !== null}
+                />
+                {recoveryDetailsFileName && (
+                  <p className="recovery-note">Loaded {recoveryDetailsFileName}</p>
+                )}
+                <button
+                  className="button button-secondary"
+                  type="submit"
+                  disabled={!loginRecoveryDetails || pendingAction !== null}
+                >
+                  {pendingAction === 'login' && <span className="spinner" aria-hidden="true" />}
+                  Log in to existing wallet
+                </button>
+              </form>
+            </details>
             <button
               className="button button-secondary"
               type="button"
               onClick={() => {
                 setShowLogin(false)
+                setLoginRecoveryKey('')
                 setLoginRecoveryDetails(null)
                 setRecoveryDetailsFileName('')
                 setErrorMessage(null)
@@ -286,7 +331,7 @@ function App() {
             >
               Back to account creation
             </button>
-          </form>
+          </>
         ) : (
           <>
             <form className="wallet-form" onSubmit={handlePrepareEd25519Account}>

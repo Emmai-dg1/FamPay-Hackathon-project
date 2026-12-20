@@ -1,6 +1,7 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import './App.css'
 import { WalletDashboard } from './components/WalletDashboard'
+import { readThemePreference, type ThemePreference } from './lib/theme'
 import {
   connectEd25519SmartAccount,
   createEd25519SmartAccount,
@@ -13,6 +14,8 @@ interface ActiveWallet {
   transactionHash?: string
   action: 'created' | 'signed-in'
   authMethod: 'Ed25519 recovery key'
+  displayName?: string
+  signerAddress?: string
   recoverySecret?: string
 }
 
@@ -23,6 +26,7 @@ interface RecoveryDetails {
 }
 
 function App() {
+  const [theme, setTheme] = useState<ThemePreference>(readThemePreference)
   const [accountName, setAccountName] = useState('')
   const [pendingAction, setPendingAction] = useState<'create-ed25519' | 'login' | null>(null)
   const [activeWallet, setActiveWallet] = useState<ActiveWallet | null>(null)
@@ -34,6 +38,15 @@ function App() {
   const [loginRecoveryKey, setLoginRecoveryKey] = useState('')
   const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<RecoveryDetails | null>(null)
   const [recoveryDetailsFileName, setRecoveryDetailsFileName] = useState('')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('fampay-theme', theme)
+    } catch (error) {
+      console.error('Unable to save the FamPay theme preference.', error)
+    }
+  }, [theme])
 
   function handlePrepareEd25519Account(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -73,6 +86,7 @@ function App() {
         ...result,
         action: 'created',
         authMethod: 'Ed25519 recovery key',
+        displayName: accountName.trim(),
         recoverySecret: ed25519Secret,
       })
       setEd25519Secret(null)
@@ -110,6 +124,7 @@ function App() {
         transactionHash: recoveryDetails?.transactionHash,
         action: 'signed-in',
         authMethod: 'Ed25519 recovery key',
+        recoverySecret: secretKey,
       })
       setLoginRecoveryKey('')
       setLoginRecoveryDetails(null)
@@ -176,7 +191,14 @@ function App() {
   }
 
   if (activeWallet) {
-    return <WalletDashboard wallet={activeWallet} onLogout={handleLogout} />
+    return (
+      <WalletDashboard
+        wallet={activeWallet}
+        theme={theme}
+        onThemeChange={setTheme}
+        onLogout={handleLogout}
+      />
+    )
   }
 
   return (

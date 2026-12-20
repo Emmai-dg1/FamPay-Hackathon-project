@@ -10,10 +10,11 @@
     "dev": "vite",
     "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types --test api/relay.test.ts api/ed25519Account.test.ts",
+    "test": "node --experimental-strip-types --test api/relay.test.ts api/ed25519Account.test.ts api/profile.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@openzeppelin/relayer-plugin-channels": "^0.21.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3",

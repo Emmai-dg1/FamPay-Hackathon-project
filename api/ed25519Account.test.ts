@@ -8,6 +8,7 @@ import {
   matchesEd25519Signer,
   parseEd25519RecoveryDetails,
 } from '../src/lib/ed25519Account.ts'
+import { formatXlmBalance } from '../src/lib/stellarBalance.ts'
 
 const verifierAddress = 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4'
 const publicKey = new Uint8Array(32).fill(7)
@@ -77,4 +78,11 @@ test('derives a stable smart-account address from a recovery key', () => {
   assert.equal(address, deriveEd25519SmartAccountAddress(recoveryKey))
   assert.notEqual(address, deriveEd25519SmartAccountAddress(anotherRecoveryKey))
   assert.equal(StrKey.isValidContract(address), true)
+})
+
+test('formats Testnet XLM balances from stroops without inventing precision', () => {
+  assert.equal(formatXlmBalance(0n), '0')
+  assert.equal(formatXlmBalance(10_000_000n), '1')
+  assert.equal(formatXlmBalance(12_345_678n), '1.2345678')
+  assert.equal(formatXlmBalance(10_000_001n), '1.0000001')
 })

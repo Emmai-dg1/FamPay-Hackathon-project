@@ -113,8 +113,11 @@ export function matchesEd25519Signer(signer: Signer, publicKey: Uint8Array): boo
 
 export function parseEd25519RecoveryDetails(
   contents: string,
-): { contractId: string; secretKey: string } | null {
+): { contractId: string; secretKey: string; transactionHash?: string } | null {
   const contractId = contents.match(/^Smart account:\s*(\S+)\s*$/m)?.[1]
   const secretKey = contents.match(/^Secret key:\s*(\S+)\s*$/m)?.[1]
-  return contractId && secretKey ? { contractId, secretKey } : null
+  const transactionHash = contents.match(/^Creation transaction:\s*(\S+)\s*$/m)?.[1]
+  return contractId && secretKey
+    ? { contractId, secretKey, ...(transactionHash ? { transactionHash } : {}) }
+    : null
 }

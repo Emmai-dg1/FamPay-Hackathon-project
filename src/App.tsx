@@ -27,6 +27,7 @@ function App() {
   const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<{
     contractId: string
     secretKey: string
+    transactionHash?: string
   } | null>(null)
   const [recoveryDetailsFileName, setRecoveryDetailsFileName] = useState('')
 
@@ -83,6 +84,7 @@ function App() {
       )
       setActiveWallet({
         ...result,
+        transactionHash: loginRecoveryDetails.transactionHash,
         action: 'signed-in',
         authMethod: 'Ed25519 recovery key',
       })
@@ -147,32 +149,29 @@ function App() {
     setErrorMessage(null)
   }
 
+  if (activeWallet) {
+    return <WalletDashboard wallet={activeWallet} onLogout={handleLogout} />
+  }
+
   return (
     <main className="auth-page">
-      <section
-        className={`auth-card${activeWallet ? ' auth-card-dashboard' : ''}`}
-        aria-labelledby={activeWallet ? 'dashboard-title' : 'page-title'}
-      >
+      <section className="auth-card" aria-labelledby="page-title">
         <div className="brand" aria-label="FamPay">
           <span className="brand-mark" aria-hidden="true">f</span>
           <span>FamPay</span>
         </div>
 
-        {!activeWallet && (
-          <header className="auth-heading">
-            <p className="eyebrow">Stellar Testnet</p>
-            <h1 id="page-title">{showLogin ? 'Log in to your account' : 'Create your account'}</h1>
-            <p className="auth-subtitle">
-              {showLogin
-                ? 'Connect with your Stellar Testnet recovery details.'
-                : 'Create a Stellar Testnet smart account with an Ed25519 recovery key.'}
-            </p>
-          </header>
-        )}
+        <header className="auth-heading">
+          <p className="eyebrow">Stellar Testnet</p>
+          <h1 id="page-title">{showLogin ? 'Log in to your account' : 'Create your account'}</h1>
+          <p className="auth-subtitle">
+            {showLogin
+              ? 'Connect with your Stellar Testnet recovery details.'
+              : 'Create a Stellar Testnet smart account with an Ed25519 recovery key.'}
+          </p>
+        </header>
 
-        {activeWallet ? (
-          <WalletDashboard wallet={activeWallet} onLogout={handleLogout} />
-        ) : ed25519Secret ? (
+        {ed25519Secret ? (
           <section className="recovery-step" aria-labelledby="recovery-title">
             <h2 id="recovery-title">Save your recovery key</h2>
             <p>

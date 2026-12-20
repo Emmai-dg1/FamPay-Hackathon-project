@@ -40,9 +40,9 @@ test('rejects delegated signers', () => {
 test('parses both account address and secret key from recovery details', () => {
   assert.deepEqual(
     parseEd25519RecoveryDetails(
-      'FamPay Stellar Testnet Ed25519 recovery details\n\nSmart account: C123\nSecret key: S456\n',
+      'FamPay Stellar Testnet Ed25519 recovery details\n\nSmart account: C123\nSecret key: S456\nCreation transaction: TX789\n',
     ),
-    { contractId: 'C123', secretKey: 'S456' },
+    { contractId: 'C123', secretKey: 'S456', transactionHash: 'TX789' },
   )
 })
 

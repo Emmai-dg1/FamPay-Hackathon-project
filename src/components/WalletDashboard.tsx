@@ -332,15 +332,23 @@ export function WalletDashboard({
                 </div>
               </div>
               <div className="quick-actions">
-                <button className="quick-action" type="button" disabled>
+                <button
+                  className="quick-action"
+                  type="button"
+                  onClick={() => navigateTo('payments')}
+                >
                   <span className="quick-action-icon" aria-hidden="true">↑</span>
                   <strong>Send</strong>
-                  <small>Coming soon</small>
+                  <small>View availability</small>
                 </button>
-                <button className="quick-action" type="button" disabled>
+                <button
+                  className="quick-action"
+                  type="button"
+                  onClick={() => navigateTo('payments')}
+                >
                   <span className="quick-action-icon" aria-hidden="true">↓</span>
                   <strong>Request</strong>
-                  <small>Coming soon</small>
+                  <small>View availability</small>
                 </button>
                 <button className="quick-action" type="button" onClick={() => navigateTo('profile')}>
                   <span className="quick-action-icon" aria-hidden="true">+</span>

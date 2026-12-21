@@ -34,6 +34,7 @@ function App() {
   const [ed25519Secret, setEd25519Secret] = useState<string | null>(null)
   const [recoveryKeySaved, setRecoveryKeySaved] = useState(false)
   const [recoveryKeyCopied, setRecoveryKeyCopied] = useState(false)
+  const [showWelcome, setShowWelcome] = useState(true)
   const [showLogin, setShowLogin] = useState(false)
   const [loginRecoveryKey, setLoginRecoveryKey] = useState('')
   const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<RecoveryDetails | null>(null)
@@ -186,6 +187,7 @@ function App() {
     setLoginRecoveryKey('')
     setLoginRecoveryDetails(null)
     setRecoveryDetailsFileName('')
+    setShowWelcome(true)
     setShowLogin(false)
     setErrorMessage(null)
   }
@@ -201,9 +203,95 @@ function App() {
     )
   }
 
+  if (showWelcome) {
+    return (
+      <main className="welcome-page">
+        <section className="welcome-card" aria-labelledby="welcome-title">
+          <header className="welcome-header">
+            <div className="brand" aria-label="FamPay">
+              <span className="brand-mark" aria-hidden="true">f</span>
+              <span>FamPay</span>
+            </div>
+            <span className="welcome-network">
+              <span className="network-dot" aria-hidden="true" />
+              Stellar Testnet
+            </span>
+          </header>
+
+          <div className="welcome-content">
+            <div className="welcome-copy">
+              <p className="eyebrow">A family wallet prototype</p>
+              <h1 id="welcome-title">Welcome to FamPay</h1>
+              <p className="welcome-description">
+                Create or access your smart account on Stellar Testnet with a recovery key
+                that stays with you.
+              </p>
+              <div className="welcome-actions">
+                <button
+                  className="button button-primary"
+                  type="button"
+                  onClick={() => {
+                    setShowLogin(false)
+                    setShowWelcome(false)
+                    setErrorMessage(null)
+                  }}
+                >
+                  Create a Testnet wallet
+                </button>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  onClick={() => {
+                    setShowLogin(true)
+                    setShowWelcome(false)
+                    setErrorMessage(null)
+                  }}
+                >
+                  I already have a wallet
+                </button>
+              </div>
+              <p className="welcome-disclaimer">
+                Testnet only · no real money · transfers are not available
+              </p>
+            </div>
+
+            <div className="welcome-art" aria-hidden="true">
+              <div className="welcome-orbit welcome-orbit-one" />
+              <div className="welcome-orbit welcome-orbit-two" />
+              <div className="welcome-wallet">
+                <span className="welcome-wallet-mark">f</span>
+                <span className="welcome-wallet-line" />
+                <span className="welcome-wallet-dots">•••• &nbsp; ••••</span>
+                <span className="welcome-wallet-chip" />
+              </div>
+              <span className="welcome-spark welcome-spark-one">✦</span>
+              <span className="welcome-spark welcome-spark-two">✦</span>
+            </div>
+          </div>
+
+          <footer className="welcome-footer">
+            Your recovery key is yours. FamPay never stores it.
+          </footer>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="page-title">
+        {!ed25519Secret && (
+          <button
+            className="auth-back"
+            type="button"
+            onClick={() => {
+              setShowWelcome(true)
+              setErrorMessage(null)
+            }}
+          >
+            ← Back to welcome
+          </button>
+        )}
         <div className="brand" aria-label="FamPay">
           <span className="brand-mark" aria-hidden="true">f</span>
           <span>FamPay</span>

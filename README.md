@@ -38,26 +38,57 @@ Requirements: Node.js 22.18 or newer and npm.
 | Variable | Purpose | Secret? |
 | --- | --- | --- |
 | `CHANNELS_API_KEY` | Server-side OpenZeppelin Channels Testnet key | **Yes** |
-| `DATABASE_URL` | Neon Postgres connection string used by the profile API | **Yes** |
+| `DATABASE_URL` | Neon Postgres connection string used by the API | **Yes** |
 | `SESSION_SECRET` | HMAC key for signed, HttpOnly profile sessions (at least 32 characters) | **Yes** |
 | `PROFILE_ENCRYPTION_KEY` | 32-byte hex key for encrypting saved phone and email values (64 hex characters) | **Yes** |
 
-#### Profile and family setup
+#### Neon database setup
 
-1. Create a Neon Postgres database.
-2. Run [`db/schema.sql`](./db/schema.sql) in the Neon SQL Editor to create the profile, challenge, and family-request tables.
-3. In the Vercel project settings, add `DATABASE_URL`, `SESSION_SECRET`, and `PROFILE_ENCRYPTION_KEY` for Production and Preview. Generate a random session secret and encryption key, for example:
+1. In the Vercel dashboard, open **Marketplace → Storage**, choose **Neon**, and click **Install**.
+2. Select a pricing plan, configure the database name and region, then choose the FamPay project to connect. Select **Production** and **Preview** for the connection and click **Connect** (or **Install**) to finish.
+3. Open **FamPay Project → Settings → Environment Variables** and confirm the integration added `DATABASE_URL` for Production and Preview. Vercel injects this server-only value; do not add a `VITE_` prefix or paste it into source code. If it is missing, click **Add New**, enter `DATABASE_URL` and the Neon connection string, check **Production** and **Preview**, then click **Save**.
+4. For local migration runs, run `vercel env pull .env.local` from the linked project root, then run:
+
+   ```sh
+   npm run db:migrate
+   ```
+
+   The script applies the existing [`db/schema.sql`](./db/schema.sql) and then [`db/migrations/20261223_profiles_family_links.sql`](./db/migrations/20261223_profiles_family_links.sql). Locally, it reads `.env.local` or `.env`; do not commit either file.
+
+5. If you use the existing `/api/profile` feature, generate `SESSION_SECRET` and `PROFILE_ENCRYPTION_KEY` locally. In **Project → Settings → Environment Variables**, click **Add New** for each variable, enter its name and value, select **Production** and **Preview**, and click **Save**. Keep the values private:
 
    ```sh
    node -p "require('node:crypto').randomBytes(32).toString('base64url')"
    node -p "require('node:crypto').randomBytes(32).toString('hex')"
    ```
 
-   Use the first value for `SESSION_SECRET` and the second for `PROFILE_ENCRYPTION_KEY`. Keep both server-side; never add a `VITE_` prefix, commit them, or paste them into chat. Changing the encryption key later will make previously saved phone and email values unreadable.
+   Use the first value for `SESSION_SECRET` and the second for `PROFILE_ENCRYPTION_KEY`. Redeploy after adding or changing variables. For local API development, run `vercel dev`; `npm run dev` starts Vite only and does not serve Vercel functions.
 
-4. Redeploy the Vercel project after adding the variables. For local API development, use the Vercel CLI (`vercel dev`) with the same server-only variables; `npm run dev` starts Vite only and does not serve `/api/profile`.
+The existing `/api/profile` feature authenticates with a one-time challenge signed locally by the wallet's Ed25519 key. The secret key is not sent to or stored by the API. Phone and email are encrypted before being stored. BVN collection is intentionally unavailable until a trusted verification provider is chosen.
 
-The profile API authenticates with a one-time challenge signed locally by the wallet's Ed25519 key. The secret key is not sent to or stored by the API. Phone and email are encrypted before being stored. BVN collection is intentionally unavailable until a trusted verification provider is chosen. Family search only finds existing FamPay profiles; a request appears in the recipient's in-app family requests and requires their acceptance.
+#### Signed profile and family-link API
+
+Every write and private link-list read uses these headers:
+
+| Header | Value |
+| --- | --- |
+| `x-fampay-public-key` | Stellar Ed25519 public key (`G...`) |
+| `x-fampay-timestamp` | Unix timestamp in milliseconds |
+| `x-fampay-signature` | Base64url Ed25519 signature |
+
+Sign the UTF-8 bytes of `METHOD + path + timestamp + SHA-256(body)`, separated by single spaces. The path includes the query string if present; the body hash is lowercase hexadecimal (an empty body hashes as SHA-256 of zero bytes). Requests more than two minutes from server time are rejected, and an accepted signature cannot be reused.
+
+| Endpoint | Authentication | Purpose |
+| --- | --- | --- |
+| `POST /api/profiles` | Signed | Create `{ "handle", "display_name", "public_key" }`; `public_key` must match the signing key. |
+| `GET /api/profiles?handle=:handle` | Public | Look up a profile; returns only handle, display name, and public key. |
+| `POST /api/links` | Signed | Send `{ "handle", "requester_label" }` to a profile handle. |
+| `GET /api/links` | Signed | List requests and links involving the signing key. |
+| `POST /api/links/respond` | Signed by addressee | Accept/decline `{ "request_id", "status", "addressee_label" }`. |
+
+Profile handles are stored lowercase and constrained to 3–20 `a-z`, `0-9`, or underscore characters. Family links can only be answered by their addressee. Request signatures and public keys are the only authentication data stored; secret keys are never sent to or stored by the API.
+
+To run the end-to-end Testnet API smoke test, start Vercel's local function server with `vercel dev`, then in another terminal run `npm run test:backend-smoke`. It creates two test profiles, sends a request, accepts it, and checks the resulting link. Set `FAMPAY_API_BASE_URL` to use a different API base URL; test profiles and the accepted link remain in that database.
 
 The Stellar Testnet RPC, network passphrase, account WASM hash, verifiers, and relay URL are configured in the app. No public `VITE_` variables are required. The Vercel relay and `CHANNELS_API_KEY` configuration remain for the previous passkey deployment path, but the current frontend does not use them. Ed25519 account creation uses Testnet Friendbot and RPC directly.
 

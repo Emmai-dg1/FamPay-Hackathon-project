@@ -4,15 +4,17 @@ FamPay is a Stellar Testnet family-wallet application. It provides Ed25519 smart
 
 ## Who it is for
 
-Families sending money to relatives, including across borders, who want simple wallet access and spending guardrails.
+Families exploring simple wallet access for relatives, including across borders. This Testnet application does not enforce spending limits.
 
 ## Current status
 
 **Phase 2 account creation, login, and dashboard.** A welcome page offers clear account-creation and login entry points. Account creation uses a Testnet-only Ed25519 recovery key: it generates a key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC. New smart-account addresses are derived deterministically from the recovery key, so key-only login works across devices. Older wallets created with random addresses can still log in using their full recovery-details file. The key is not saved or sent to the server. Passkey account creation is currently removed from the frontend.
 
-The dashboard shows the live Testnet XLM balance and includes profile setup, in-app family requests, and light/dark/system themes. New smart accounts receive 100 Testnet XLM from their Friendbot-funded signer after deployment; the dashboard reports funding separately if the transfer is not confirmed. Testnet XLM has no real-world value. Profile and family data require the Vercel/Neon configuration described below. BVN collection is deferred until a secure verification provider is selected.
+The dashboard shows the live Testnet XLM balance, with separate send and receive screens, profile setup, in-app family requests, and light/dark/system themes. The welcome page explains the wallet and its Testnet-only workflow. New smart accounts receive 100 Testnet XLM from their Friendbot-funded signer after deployment; the dashboard reports funding separately if the transfer is not confirmed. Testnet XLM has no real-world value. Profile and family data require the Vercel/Neon configuration described below. BVN collection is deferred until a secure verification provider is selected.
 
-Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the displayed key before deployment. After account creation, download the complete login and recovery file from the wallet dashboard; it contains both the smart-account address and secret key. Use that file for future logins, with no separate address entry. Never use this flow with a valuable or Mainnet key. The dashboard reads the wallet's live native XLM balance from Stellar Testnet. Daily spending-limit policies are not implemented yet. This application is Testnet-only and must not be used with Mainnet secrets or assets.
+Ed25519 account creation and login do not use the relay. The recovery secret (the `S...` key, not the `G...` signer or `C...` smart-account address) is created in the browser and is never sent to or stored by FamPay. Losing it means losing access, and anyone with it can control the Testnet signer. Save it before deployment. The downloaded recovery file contains the secret key and smart-account address and can be used for later logins. Never use this flow with a valuable or Mainnet key.
+
+The profile API checks a one-time Ed25519 signature against the on-chain smart-account signer, then issues a 12-hour HttpOnly, Secure-on-HTTPS, SameSite=Strict session. Display names are stored for profile and family lookup; phone and email are AES-GCM encrypted before storage. `SESSION_SECRET`, `PROFILE_ENCRYPTION_KEY`, and `DATABASE_URL` are server-only Vercel configuration, not browser variables. FamPay never stores the wallet recovery secret. Daily spending-limit policies are not implemented; this application is Testnet-only and must not be used with Mainnet secrets or assets.
 
 ## How to run
 

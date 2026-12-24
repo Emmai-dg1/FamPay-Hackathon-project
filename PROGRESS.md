@@ -2,9 +2,10 @@
 
 ## Phase 2 — smart-account creation, login, dashboard, and transfers
 
-- **Screen:** responsive account card with Ed25519 account creation, recovery-file login, live balance, and wallet dashboard.
+- **Screen:** responsive account flow, explanatory welcome page, recovery-file login, live balance, and wallet dashboard with separate Send and Receive screens.
 - **Account creation:** passkey creation was removed from the frontend; Ed25519 deployment uses Testnet Friendbot and Stellar RPC, then transfers 100 Testnet XLM into the new smart account.
-- **Login:** new wallets derive their stable smart-account address from the recovery key and verify the key's public key against the on-chain signer. Older random-address wallets continue to use their complete recovery-details file.
+- **Login:** new wallets derive their stable smart-account address from the recovery key and verify the key's public key against the on-chain signer. The downloaded recovery file restores the same key-only login address. Older random-address wallets continue to use their complete recovery-details file.
+- **Profile security:** the profile API uses a one-time signed challenge, a short-lived HttpOnly session, and AES-GCM encryption for phone/email fields. Recovery secrets remain client-side; the backend requires server-only Vercel/Neon configuration.
 - **Ed25519 behavior:** generates a Testnet signer in the browser, requires the user to save its recovery key, funds the signer through Friendbot, and deploys directly through Stellar RPC. FamPay does not persist or receive the secret.
 - **Relay protections:** passkey submissions are restricted by a server-side Vercel relay to the approved Testnet smart-account deployment.
 - **Relay protections:** checks the deployment WASM, shared deployer, WebAuthn verifier, credential-derived address salt, one signer, no constructor policies, one matching authorization entry, Testnet simulation, and a 5 XLM simulated minimum resource-fee limit. OpenZeppelin Channels controls the actual sponsored fee.

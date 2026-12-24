@@ -6,6 +6,7 @@ import {
   deriveEd25519SmartAccountAddress,
   fundTestnetSmartAccount,
   formatEd25519RecoveryDetails,
+  generateEd25519RecoveryKey,
   isValidTestnetRecipientAddress,
   matchesEd25519Signer,
   parseEd25519RecoveryDetails,
@@ -81,6 +82,22 @@ test('derives a stable smart-account address from a recovery key', () => {
   assert.equal(address, deriveEd25519SmartAccountAddress(recoveryKey))
   assert.notEqual(address, deriveEd25519SmartAccountAddress(anotherRecoveryKey))
   assert.equal(StrKey.isValidContract(address), true)
+})
+
+test('generated recovery details restore the same key-only login address', () => {
+  const secretKey = generateEd25519RecoveryKey()
+  const contractId = deriveEd25519SmartAccountAddress(secretKey)
+  const recoveryFile = formatEd25519RecoveryDetails({
+    contractId,
+    signerAddress: Keypair.fromSecret(secretKey).publicKey(),
+    secretKey,
+  })
+  const details = parseEd25519RecoveryDetails(recoveryFile)
+
+  assert.ok(details)
+  assert.equal(details.secretKey, secretKey)
+  assert.equal(details.contractId, contractId)
+  assert.equal(deriveEd25519SmartAccountAddress(details.secretKey), contractId)
 })
 
 test('rejects invalid funding addresses before making network requests', async () => {

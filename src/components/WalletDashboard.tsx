@@ -32,7 +32,7 @@ interface ActiveWallet {
   recoverySecret?: string
 }
 
-type DashboardView = 'home' | 'activity' | 'profile' | 'payments'
+type DashboardView = 'home' | 'activity' | 'profile' | 'payments' | 'send' | 'receive'
 
 interface WalletDashboardProps {
   wallet: ActiveWallet
@@ -77,6 +77,8 @@ export function WalletDashboard({
   const [sendLoading, setSendLoading] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [sendSuccess, setSendSuccess] = useState<string | null>(null)
+  const [sendTransactionHash, setSendTransactionHash] = useState<string | null>(null)
+  const [receiveMessage, setReceiveMessage] = useState<string | null>(null)
   const [fundingTransactionHash, setFundingTransactionHash] = useState(
     wallet.fundingTransactionHash,
   )
@@ -273,6 +275,7 @@ export function WalletDashboard({
     event.preventDefault()
     setSendError(null)
     setSendSuccess(null)
+    setSendTransactionHash(null)
     if (!wallet.recoverySecret) {
       setSendError('Log in again with your recovery key before sending.')
       return
@@ -292,7 +295,8 @@ export function WalletDashboard({
         sendRecipient.trim(),
         amount,
       )
-      setSendSuccess(`Payment sent successfully. Transaction ${result.transactionHash}`)
+      setSendSuccess('Payment confirmed on Stellar Testnet.')
+      setSendTransactionHash(result.transactionHash)
       setSendRecipient('')
       setSendAmount('')
       await refreshBalance()
@@ -300,6 +304,15 @@ export function WalletDashboard({
       setSendError(errorMessage(error, 'Could not send the XLM payment.'))
     } finally {
       setSendLoading(false)
+    }
+  }
+
+  async function handleCopyReceiveAddress() {
+    try {
+      await navigator.clipboard.writeText(wallet.contractId)
+      setReceiveMessage('Smart-account address copied.')
+    } catch {
+      setReceiveMessage('Could not copy the address. Select it and copy it manually.')
     }
   }
 
@@ -370,7 +383,7 @@ export function WalletDashboard({
                   Profile setup
                 </button>
                 <button type="button" role="menuitem" onClick={() => navigateTo('payments')}>
-                  Payment methods
+                  Payments
                 </button>
                 <button
                   className="profile-menu-logout"
@@ -442,20 +455,20 @@ export function WalletDashboard({
                 <button
                   className="quick-action"
                   type="button"
-                  onClick={() => navigateTo('payments')}
+                  onClick={() => navigateTo('send')}
                 >
                   <span className="quick-action-icon" aria-hidden="true">↑</span>
                   <strong>Send</strong>
-                  <small>View availability</small>
+                  <small>Send Testnet XLM</small>
                 </button>
                 <button
                   className="quick-action"
                   type="button"
-                  onClick={() => navigateTo('payments')}
+                  onClick={() => navigateTo('receive')}
                 >
                   <span className="quick-action-icon" aria-hidden="true">↓</span>
-                  <strong>Request</strong>
-                  <small>View availability</small>
+                  <strong>Receive</strong>
+                  <small>Share your address</small>
                 </button>
                 <button className="quick-action" type="button" onClick={() => navigateTo('profile')}>
                   <span className="quick-action-icon" aria-hidden="true">+</span>
@@ -602,6 +615,10 @@ export function WalletDashboard({
             <form className="bank-panel profile-form" onSubmit={(event) => void handleProfileSave(event)}>
               <div className="profile-photo-placeholder" aria-hidden="true">{avatarLetter}</div>
               <p className="profile-photo-note">Profile photo upload is coming soon.</p>
+              <p className="profile-privacy-note">
+                When configured, the profile backend encrypts phone and email before storage. Your
+                recovery key is never sent to or stored by FamPay.
+              </p>
               <label htmlFor="profile-name">Full name</label>
               <input
                 id="profile-name"
@@ -841,31 +858,43 @@ export function WalletDashboard({
           <section className="page-section" aria-labelledby="payments-title">
             <div className="page-heading">
               <p className="bank-kicker">Stellar Testnet</p>
-              <h1 id="payments-title">Send and receive</h1>
-              <p className="bank-subtitle">Move Testnet XLM through your FamPay smart account.</p>
+              <h1 id="payments-title">Payments</h1>
+              <p className="bank-subtitle">Choose what you want to do with your Testnet XLM.</p>
             </div>
-            <div className="bank-panel payment-empty">
-              <span className="payment-empty-icon" aria-hidden="true">↓</span>
-              <h2>Receive XLM</h2>
-              <p>Share your smart-account address with a Testnet sender.</p>
-              <code className="payment-address">{wallet.contractId}</code>
+            <div className="payments-choice-grid">
               <button
-                className="button button-secondary"
+                className="bank-panel payment-choice"
                 type="button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(wallet.contractId).catch(() => {
-                    setSendError('Could not copy the address. Select it and copy it manually.')
-                  })
-                }}
+                onClick={() => navigateTo('send')}
               >
-                Copy receive address
+                <span className="payment-empty-icon" aria-hidden="true">↑</span>
+                <span className="payment-choice-title">Send XLM</span>
+                <span>Transfer Testnet XLM to a Stellar account or smart account.</span>
+              </button>
+              <button
+                className="bank-panel payment-choice"
+                type="button"
+                onClick={() => navigateTo('receive')}
+              >
+                <span className="payment-empty-icon" aria-hidden="true">↓</span>
+                <span className="payment-choice-title">Receive XLM</span>
+                <span>Share your smart-account address with a Testnet sender.</span>
               </button>
             </div>
-            <form className="bank-panel profile-form" onSubmit={(event) => void handleSendXlm(event)}>
-              <div>
-                <p className="bank-kicker">Transfer</p>
-                <h2>Send XLM</h2>
-              </div>
+          </section>
+        )}
+
+        {view === 'send' && (
+          <section className="page-section" aria-labelledby="send-title">
+            <div className="page-heading">
+              <p className="bank-kicker">Stellar Testnet</p>
+              <h1 id="send-title">Send XLM</h1>
+              <p className="bank-subtitle">
+                Send Testnet XLM from your smart account. Review the recipient and amount before
+                submitting.
+              </p>
+            </div>
+            <form className="bank-panel profile-form transfer-form" onSubmit={(event) => void handleSendXlm(event)}>
               <label htmlFor="send-recipient">Recipient account or smart-account address</label>
               <input
                 id="send-recipient"
@@ -893,22 +922,16 @@ export function WalletDashboard({
                 required
               />
               {sendError && <p className="error-note" role="alert">{sendError}</p>}
-              {sendSuccess && (
-                <p className="success-note" role="status">
-                  {sendSuccess}
-                  {sendSuccess.includes('Transaction ') && (
-                    <>
-                      {' '}
-                      <a
-                        href={`https://stellar.expert/explorer/testnet/tx/${sendSuccess.split('Transaction ')[1]}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        View transaction
-                      </a>
-                    </>
-                  )}
-                </p>
+              {sendSuccess && <p className="success-note" role="status">{sendSuccess}</p>}
+              {sendTransactionHash && (
+                <a
+                  className="account-explorer-link"
+                  href={`https://stellar.expert/explorer/testnet/tx/${sendTransactionHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View confirmed transaction <span aria-hidden="true">↗</span>
+                </a>
               )}
               <button
                 className="button button-primary"
@@ -918,6 +941,35 @@ export function WalletDashboard({
                 {sendLoading ? 'Sending and confirming…' : 'Send XLM'}
               </button>
             </form>
+          </section>
+        )}
+
+        {view === 'receive' && (
+          <section className="page-section" aria-labelledby="receive-title">
+            <div className="page-heading">
+              <p className="bank-kicker">Stellar Testnet</p>
+              <h1 id="receive-title">Receive XLM</h1>
+              <p className="bank-subtitle">
+                Share this smart-account address with the person sending you Testnet XLM.
+              </p>
+            </div>
+            <section className="bank-panel receive-panel" aria-labelledby="receive-address-title">
+              <span className="payment-empty-icon" aria-hidden="true">↓</span>
+              <h2 id="receive-address-title">Your smart-account address</h2>
+              <code className="payment-address">{wallet.contractId}</code>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => void handleCopyReceiveAddress()}
+              >
+                Copy address
+              </button>
+              {receiveMessage && <p className="success-note" role="status">{receiveMessage}</p>}
+              <p className="recovery-note">
+                This is a Stellar Testnet address. After a sender confirms the payment, refresh the
+                wallet balance on Home.
+              </p>
+            </section>
           </section>
         )}
 

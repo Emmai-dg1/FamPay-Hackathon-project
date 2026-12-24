@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import './App.css'
+import heroImage from './assets/hero.png'
 import { WalletDashboard } from './components/WalletDashboard'
 import { readThemePreference, type ThemePreference } from './lib/theme'
 import {
@@ -214,6 +215,20 @@ function App() {
               <span className="brand-mark" aria-hidden="true">f</span>
               <span>FamPay</span>
             </div>
+            <nav className="welcome-nav" aria-label="Welcome page navigation">
+              <a href="#how-it-works">How it works</a>
+              <a href="#features">Features</a>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogin(true)
+                  setShowWelcome(false)
+                  setErrorMessage(null)
+                }}
+              >
+                Log in
+              </button>
+            </nav>
             <span className="welcome-network">
               <span className="network-dot" aria-hidden="true" />
               Stellar Testnet
@@ -257,17 +272,16 @@ function App() {
               </p>
             </div>
 
-            <div className="welcome-art" aria-hidden="true">
-              <div className="welcome-orbit welcome-orbit-one" />
-              <div className="welcome-orbit welcome-orbit-two" />
-              <div className="welcome-wallet">
-                <span className="welcome-wallet-mark">f</span>
-                <span className="welcome-wallet-line" />
-                <span className="welcome-wallet-dots">•••• &nbsp; ••••</span>
-                <span className="welcome-wallet-chip" />
+            <div className="welcome-art">
+              <img
+                className="welcome-hero-image"
+                src={heroImage}
+                alt="Layered illustration representing a FamPay smart wallet"
+              />
+              <div className="welcome-art-caption">
+                <span className="network-dot" aria-hidden="true" />
+                Your wallet, on Stellar Testnet
               </div>
-              <span className="welcome-spark welcome-spark-one">✦</span>
-              <span className="welcome-spark welcome-spark-two">✦</span>
             </div>
           </div>
 
@@ -275,6 +289,69 @@ function App() {
             Your recovery key is yours. FamPay never stores it.
           </footer>
         </section>
+
+        <section className="welcome-section" id="how-it-works" aria-labelledby="how-title">
+          <div className="welcome-section-heading">
+            <p className="eyebrow">Simple by design</p>
+            <h2 id="how-title">How FamPay works</h2>
+            <p>Get a Testnet smart account, keep your key safe, and explore wallet basics.</p>
+          </div>
+          <div className="welcome-steps">
+            <article className="welcome-step">
+              <span className="welcome-step-number" aria-hidden="true">01</span>
+              <div className="welcome-step-illustration" aria-hidden="true">✳</div>
+              <h3>Create your wallet</h3>
+              <p>FamPay creates an Ed25519 recovery key in your browser and deploys a Stellar smart account.</p>
+            </article>
+            <article className="welcome-step">
+              <span className="welcome-step-number" aria-hidden="true">02</span>
+              <div className="welcome-step-illustration" aria-hidden="true">⌑</div>
+              <h3>Save your recovery details</h3>
+              <p>Keep your key private. Use it to log in again; FamPay never sends or stores the key.</p>
+            </article>
+            <article className="welcome-step">
+              <span className="welcome-step-number" aria-hidden="true">03</span>
+              <div className="welcome-step-illustration" aria-hidden="true">↗</div>
+              <h3>Explore Testnet XLM</h3>
+              <p>Check your live balance, share your receive address, and send Testnet XLM.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="welcome-section welcome-features" id="features" aria-labelledby="features-title">
+          <div className="welcome-section-heading">
+            <p className="eyebrow">Built for family wallets</p>
+            <h2 id="features-title">The essentials in one place</h2>
+          </div>
+          <div className="welcome-feature-grid">
+            <article className="welcome-feature">
+              <span aria-hidden="true">◎</span>
+              <h3>Smart account</h3>
+              <p>View your Stellar account and its live Testnet XLM balance.</p>
+            </article>
+            <article className="welcome-feature">
+              <span aria-hidden="true">⇄</span>
+              <h3>Send and receive</h3>
+              <p>Use separate screens to send XLM or share your account address.</p>
+            </article>
+            <article className="welcome-feature">
+              <span aria-hidden="true">♡</span>
+              <h3>Family profiles</h3>
+              <p>Set up your profile and manage family requests when backend services are configured.</p>
+            </article>
+          </div>
+          <div className="welcome-safety-note">
+            <strong>Testnet only</strong>
+            <span>
+              XLM here has no real-world value. Daily spending limits and Mainnet wallet support
+              are not available.
+            </span>
+          </div>
+        </section>
+
+        <footer className="welcome-page-footer">
+          FamPay · Stellar Testnet · Never use a valuable or Mainnet recovery key here.
+        </footer>
       </main>
     )
   }
@@ -370,7 +447,7 @@ function App() {
         ) : showLogin ? (
           <>
             <form className="wallet-form" onSubmit={(event) => void handleLogin(event)}>
-              <label htmlFor="login-recovery-key">Recovery key</label>
+              <label htmlFor="login-recovery-key">Recovery secret key</label>
               <input
                 id="login-recovery-key"
                 name="recoveryKey"
@@ -379,14 +456,14 @@ function App() {
                 autoCapitalize="off"
                 spellCheck={false}
                 required
-                placeholder="Enter your Stellar recovery key"
+                placeholder="Paste your secret key (starts with S...)"
                 value={loginRecoveryKey}
                 onChange={(event) => setLoginRecoveryKey(event.target.value)}
                 disabled={pendingAction !== null}
               />
               <p className="recovery-note">
-                New wallets use a stable address derived from this key. Your key is checked locally
-                against the account on Stellar Testnet.
+                Use the S... secret shown when you created your wallet, not its G... signer address
+                or C... smart-account address. The key is checked locally against Stellar Testnet.
               </p>
               <button
                 className="button button-primary"
@@ -398,16 +475,16 @@ function App() {
               </button>
             </form>
             <details className="legacy-login">
-              <summary>My wallet was created before key-only login</summary>
+              <summary>Log in with my recovery file</summary>
               <p className="recovery-note">
-                Older wallets used a random account address. Sign in to those with the complete
-                recovery-details file downloaded after creation.
+                Choose the FamPay recovery file downloaded after wallet creation. It works for new
+                and older wallets and provides both the key and account address.
               </p>
               <form
                 className="wallet-form"
                 onSubmit={(event) => void handleLogin(event, loginRecoveryDetails ?? undefined)}
               >
-                <label htmlFor="recovery-details-file">Existing wallet recovery file</label>
+                <label htmlFor="recovery-details-file">FamPay recovery file</label>
                 <input
                   id="recovery-details-file"
                   name="recoveryDetails"
@@ -425,7 +502,7 @@ function App() {
                   disabled={!loginRecoveryDetails || pendingAction !== null}
                 >
                   {pendingAction === 'login' && <span className="spinner" aria-hidden="true" />}
-                  Log in to existing wallet
+                  Log in with recovery file
                 </button>
               </form>
             </details>

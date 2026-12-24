@@ -2024,10 +2024,12 @@ input {
 }
 
 .welcome-page {
-  display: grid;
+  display: flex;
   min-height: 100vh;
   min-height: 100svh;
-  place-items: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 1.25rem;
   padding: clamp(1rem, 4vw, 3rem);
   background:
     radial-gradient(circle at 8% 12%, rgb(112 177 239 / 20%) 0 3rem, transparent 3.1rem),
@@ -2048,6 +2050,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 1.4rem clamp(1.25rem, 4vw, 2.5rem);
   border-bottom: 1px solid var(--line);
@@ -2056,6 +2059,37 @@ input {
 .welcome-header .brand {
   justify-content: flex-start;
   margin: 0;
+}
+
+.welcome-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.65rem, 2vw, 1.4rem);
+  margin-left: auto;
+}
+
+.welcome-nav a,
+.welcome-nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.welcome-nav a:hover,
+.welcome-nav button:hover {
+  color: var(--ink);
+}
+
+.welcome-nav a:focus-visible,
+.welcome-nav button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
 }
 
 .welcome-network {
@@ -2136,93 +2170,141 @@ input {
   place-items: center;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: linear-gradient(145deg, #eaf4ff, #d5e9ff);
+  background:
+    radial-gradient(ellipse at 50% 76%, rgb(134 79 222 / 18%), transparent 53%),
+    linear-gradient(145deg, #eff7ff, #dceeff);
 }
 
-.welcome-orbit {
+.welcome-hero-image {
+  width: min(80%, 21rem);
+  max-height: 17rem;
+  object-fit: contain;
+  filter: drop-shadow(0 1.2rem 1.5rem rgb(54 43 97 / 18%));
+}
+
+.welcome-art-caption {
   position: absolute;
-  width: 18rem;
-  height: 18rem;
-  border: 1px solid rgb(24 101 174 / 13%);
-  border-radius: 50%;
-}
-
-.welcome-orbit-one {
-  transform: translate(-2.2rem, 1.8rem);
-}
-
-.welcome-orbit-two {
-  width: 14rem;
-  height: 14rem;
-  transform: translate(2.5rem, -1.5rem);
-}
-
-.welcome-wallet {
-  position: relative;
-  display: flex;
-  width: min(78%, 19rem);
-  min-height: 11.5rem;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.25rem;
-  border: 1px solid rgb(255 255 255 / 27%);
-  border-radius: 1.3rem;
-  background: linear-gradient(135deg, #277ac4, #134b83);
-  box-shadow: 0 1.5rem 2.5rem rgb(23 75 126 / 28%);
-  color: #ffffff;
-  transform: rotate(-7deg);
-}
-
-.welcome-wallet-mark {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  border-radius: 0.65rem;
-  background: rgb(255 255 255 / 19%);
-  font-size: 1.15rem;
-  font-weight: 850;
-}
-
-.welcome-wallet-line {
-  width: 3rem;
-  height: 0.25rem;
-  border-radius: 1rem;
-  background: rgb(255 255 255 / 38%);
-}
-
-.welcome-wallet-dots {
-  font-size: 0.9rem;
+  right: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 90%);
+  color: #315879;
+  font-size: 0.7rem;
   font-weight: 750;
-  letter-spacing: 0.08em;
 }
 
-.welcome-wallet-chip {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1.2rem;
-  width: 2rem;
-  height: 1.5rem;
-  border: 1px solid rgb(255 255 255 / 55%);
-  border-radius: 0.4rem;
-  background: linear-gradient(135deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 12%));
+.welcome-section {
+  width: min(100%, 70rem);
+  padding: clamp(1.4rem, 4vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--white);
+  box-shadow: 0 0.8rem 2.5rem rgb(24 67 111 / 7%);
 }
 
-.welcome-spark {
-  position: absolute;
-  color: #2877bb;
-  font-size: 1.7rem;
+.welcome-section-heading {
+  max-width: 39rem;
+  margin-bottom: 1.5rem;
 }
 
-.welcome-spark-one {
-  top: 18%;
-  right: 19%;
+.welcome-section-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  letter-spacing: -0.055em;
 }
 
-.welcome-spark-two {
-  bottom: 17%;
-  left: 17%;
-  font-size: 1.2rem;
+.welcome-section-heading > p:last-child {
+  margin: 0.55rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.welcome-steps,
+.welcome-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.welcome-step,
+.welcome-feature {
+  position: relative;
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: var(--cream);
+}
+
+.welcome-step-number {
+  color: #3977b3;
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+
+.welcome-step-illustration,
+.welcome-feature > span {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  place-items: center;
+  margin: 0.85rem 0;
+  border-radius: 0.85rem;
+  background: #dcecff;
+  color: #1c65a8;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.welcome-step h3,
+.welcome-feature h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.welcome-step p,
+.welcome-feature p {
+  margin: 0.45rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.welcome-safety-note {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #b9d7f4;
+  border-radius: 0.9rem;
+  background: #eef6ff;
+  color: #365878;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.welcome-safety-note strong {
+  flex: 0 0 auto;
+  color: #174e82;
+}
+
+.welcome-page-footer {
+  width: min(100%, 70rem);
+  padding: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .welcome-footer {
@@ -2264,6 +2346,18 @@ input {
   .welcome-art {
     min-height: 15rem;
   }
+
+  .welcome-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding-top: 0.2rem;
+  }
+
+  .welcome-steps,
+  .welcome-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 480px) {
@@ -2277,6 +2371,11 @@ input {
 
   .welcome-header {
     padding: 1rem;
+  }
+
+  .welcome-nav {
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
   .welcome-content {
@@ -2421,6 +2520,108 @@ input {
   line-height: 1.5;
 }
 
+.payments-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.payment-choice {
+  display: grid;
+  min-height: 13rem;
+  align-content: start;
+  justify-items: start;
+  gap: 0.35rem;
+  color: var(--ink-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.payment-choice:hover {
+  transform: translateY(-2px);
+  border-color: #9fc2e8;
+  background: var(--cream);
+}
+
+.payment-choice:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.payment-choice-title {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.payment-choice > span:last-child {
+  max-width: 28rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.transfer-form {
+  max-width: 38rem;
+}
+
+.receive-panel {
+  display: grid;
+  max-width: 42rem;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: clamp(1.25rem, 4vw, 2.2rem);
+  text-align: center;
+}
+
+.receive-panel h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.receive-panel .button {
+  max-width: 20rem;
+}
+
+.receive-panel .recovery-note {
+  max-width: 35rem;
+}
+
+.profile-privacy-note {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--cream);
+  color: var(--ink-soft);
+  font-size: 0.73rem;
+  line-height: 1.55;
+}
+
+:root[data-theme="dark"] .welcome-safety-note {
+  border-color: #315a82;
+  background: #142c46;
+  color: #d5e8fc;
+}
+
+:root[data-theme="dark"] .welcome-safety-note strong {
+  color: #a6d2ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .welcome-safety-note {
+    border-color: #315a82;
+    background: #142c46;
+    color: #d5e8fc;
+  }
+
+  :root[data-theme="system"] .welcome-safety-note strong {
+    color: #a6d2ff;
+  }
+}
+
 .funding-banner .recovery-download {
   flex: 0 0 auto;
   display: inline-flex;
@@ -2453,5 +2654,9 @@ input {
   .funding-banner {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .payments-choice-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

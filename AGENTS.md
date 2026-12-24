@@ -1,6 +1,6 @@
 # FamPay run instructions
 
-FamPay is a Stellar Testnet family-wallet application. Account creation uses a Testnet-only Ed25519 recovery-key path with Friendbot and Stellar RPC. The app includes live balances, profile/family features, and Testnet XLM transfers; daily spending-limit enforcement is still being implemented.
+FamPay is a Stellar Testnet family-wallet application. Account creation uses a Testnet-only Ed25519 recovery-key path with Friendbot and Stellar RPC. The app includes separate send/receive screens, live balances, profile/family features, and an explanatory welcome page; daily spending-limit enforcement is still unavailable.
 
 ## Setup and run
 
@@ -14,7 +14,7 @@ Requirements: Node.js 22.18 or newer and npm.
 
 The Stellar Testnet network configuration is fixed in the app. Never add a private key or service API key to a `VITE_` variable.
 
-Set `CHANNELS_API_KEY` as a server-only environment variable in Vercel for Production and Preview for passkey deployments. Generate it from [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Do not commit the key or share it in chat. Redeploy after adding it. The example relay URL points local Vite to the deployed API route; Vite does not run Vercel functions locally. The Ed25519 path uses a browser-generated Testnet key and Friendbot/RPC directly, then funds new smart accounts with 100 Testnet XLM from the signer. Never store the secret in app storage or use it on Mainnet.
+Set `DATABASE_URL`, `SESSION_SECRET`, and `PROFILE_ENCRYPTION_KEY` as server-only Vercel variables for the secure profile API. Do not commit or share their values. Set `CHANNELS_API_KEY` only for passkey relay deployments. Vite does not run Vercel functions locally. The Ed25519 path uses a browser-generated Testnet key and Friendbot/RPC directly, then funds new smart accounts with 100 Testnet XLM from the signer. Never store the secret in app storage or use it on Mainnet.
 
 ## Current limitations
 

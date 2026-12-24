@@ -1,6 +1,6 @@
 # FamPay run instructions
 
-FamPay is a Stellar Testnet prototype. Account creation supports passkeys through a restricted Vercel API function and OpenZeppelin Channels, plus a Testnet-only Ed25519 recovery-key path using Friendbot and Stellar RPC. Payments and spending-limit enforcement are not implemented.
+FamPay is a Stellar Testnet family-wallet application. Account creation uses a Testnet-only Ed25519 recovery-key path with Friendbot and Stellar RPC. The app includes live balances, profile/family features, and Testnet XLM transfers; daily spending-limit enforcement is still being implemented.
 
 ## Setup and run
 
@@ -8,7 +8,7 @@ Requirements: Node.js 22.18 or newer and npm.
 
 1. Copy `.env.example` to `.env`.
 2. Run `npm install`.
-3. Start the demo with `npm run dev`, then open the local URL printed by Vite.
+3. Start the app with `npm run dev`, then open the local URL printed by Vite.
 
 ## Environment variables
 
@@ -18,7 +18,7 @@ Set `CHANNELS_API_KEY` as a server-only environment variable in Vercel for Produ
 
 ## Current limitations
 
-No FamPay account has been confirmed on-chain yet. The relay accepts only a single-passkey account deployment on Stellar Testnet, with no constructor policies. Ed25519 sign-in and transactions, payments, balance display, and daily spending limits are not implemented.
+Daily spending-limit policies are not implemented yet. Never enable or test this Ed25519 recovery-key flow on Mainnet. The app must remain Testnet-only until production signing, custody, compliance, and independent security review are complete.
 
 ## Live link
 

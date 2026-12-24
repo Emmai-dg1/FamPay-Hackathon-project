@@ -13,7 +13,10 @@ import {
   type Profile,
 } from '../lib/profileApi'
 import { fetchTestnetXlmBalance } from '../lib/stellarBalance'
-import { formatEd25519RecoveryDetails } from '../lib/ed25519Account'
+import {
+  formatEd25519RecoveryDetails,
+  sendTestnetXlm,
+} from '../lib/ed25519Account'
 import { isThemePreference, type ThemePreference } from '../lib/theme'
 
 interface ActiveWallet {
@@ -65,6 +68,11 @@ export function WalletDashboard({
   const [hasSearched, setHasSearched] = useState(false)
   const [searching, setSearching] = useState(false)
   const [activeFamilyRequest, setActiveFamilyRequest] = useState<string | null>(null)
+  const [sendRecipient, setSendRecipient] = useState('')
+  const [sendAmount, setSendAmount] = useState('')
+  const [sendLoading, setSendLoading] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  const [sendSuccess, setSendSuccess] = useState<string | null>(null)
 
   const refreshBalance = useCallback(async () => {
     if (!wallet.signerAddress) {
@@ -213,6 +221,40 @@ export function WalletDashboard({
       setFamilyError(errorMessage(error, 'Could not update this family request.'))
     } finally {
       setActiveFamilyRequest(null)
+    }
+  }
+
+  async function handleSendXlm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSendError(null)
+    setSendSuccess(null)
+    if (!wallet.recoverySecret) {
+      setSendError('Log in again with your recovery key before sending.')
+      return
+    }
+
+    const amount = Number(sendAmount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setSendError('Enter an amount greater than zero.')
+      return
+    }
+
+    setSendLoading(true)
+    try {
+      const result = await sendTestnetXlm(
+        wallet.recoverySecret,
+        wallet.contractId,
+        sendRecipient.trim(),
+        amount,
+      )
+      setSendSuccess(`Payment sent successfully. Transaction ${result.transactionHash}`)
+      setSendRecipient('')
+      setSendAmount('')
+      await refreshBalance()
+    } catch (error) {
+      setSendError(errorMessage(error, 'Could not send the XLM payment.'))
+    } finally {
+      setSendLoading(false)
     }
   }
 
@@ -683,20 +725,89 @@ export function WalletDashboard({
         {view === 'payments' && (
           <section className="page-section" aria-labelledby="payments-title">
             <div className="page-heading">
-              <p className="bank-kicker">Wallet settings</p>
-              <h1 id="payments-title">Payment methods</h1>
-              <p className="bank-subtitle">Payment and transfer features are not enabled in this prototype.</p>
+              <p className="bank-kicker">Stellar Testnet</p>
+              <h1 id="payments-title">Send and receive</h1>
+              <p className="bank-subtitle">Move Testnet XLM through your FamPay smart account.</p>
             </div>
             <div className="bank-panel payment-empty">
-              <span className="payment-empty-icon" aria-hidden="true">＋</span>
-              <h2>No payment methods yet</h2>
-              <p>Sending, receiving, and adding payment methods will be available in a future phase.</p>
+              <span className="payment-empty-icon" aria-hidden="true">↓</span>
+              <h2>Receive XLM</h2>
+              <p>Share your smart-account address with a Testnet sender.</p>
+              <code className="payment-address">{wallet.contractId}</code>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard.writeText(wallet.contractId).catch(() => {
+                    setSendError('Could not copy the address. Select it and copy it manually.')
+                  })
+                }}
+              >
+                Copy receive address
+              </button>
             </div>
+            <form className="bank-panel profile-form" onSubmit={(event) => void handleSendXlm(event)}>
+              <div>
+                <p className="bank-kicker">Transfer</p>
+                <h2>Send XLM</h2>
+              </div>
+              <label htmlFor="send-recipient">Recipient Stellar public key</label>
+              <input
+                id="send-recipient"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="G..."
+                value={sendRecipient}
+                onChange={(event) => setSendRecipient(event.target.value)}
+                disabled={sendLoading}
+                required
+              />
+              <label htmlFor="send-amount">Amount (XLM)</label>
+              <input
+                id="send-amount"
+                type="number"
+                inputMode="decimal"
+                min="0.0000001"
+                step="0.0000001"
+                placeholder="0.0000000"
+                value={sendAmount}
+                onChange={(event) => setSendAmount(event.target.value)}
+                disabled={sendLoading}
+                required
+              />
+              {sendError && <p className="error-note" role="alert">{sendError}</p>}
+              {sendSuccess && (
+                <p className="success-note" role="status">
+                  {sendSuccess}
+                  {sendSuccess.includes('Transaction ') && (
+                    <>
+                      {' '}
+                      <a
+                        href={`https://stellar.expert/explorer/testnet/tx/${sendSuccess.split('Transaction ')[1]}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        View transaction
+                      </a>
+                    </>
+                  )}
+                </p>
+              )}
+              <button
+                className="button button-primary"
+                type="submit"
+                disabled={sendLoading || !sendRecipient.trim() || !sendAmount}
+              >
+                {sendLoading ? 'Sending and confirming…' : 'Send XLM'}
+              </button>
+            </form>
           </section>
         )}
 
         <footer className="bank-footer">
-          <span>FamPay Testnet demo · no real money</span>
+          <span>FamPay · Stellar Testnet</span>
           {wallet.transactionHash && (
             <a
               href={`https://stellar.expert/explorer/testnet/tx/${wallet.transactionHash}`}

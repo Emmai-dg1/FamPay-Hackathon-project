@@ -220,7 +220,7 @@ function App() {
 
           <div className="welcome-content">
             <div className="welcome-copy">
-              <p className="eyebrow">A family wallet prototype</p>
+              <p className="eyebrow">A family wallet on Stellar</p>
               <h1 id="welcome-title">Welcome to FamPay</h1>
               <p className="welcome-description">
                 Create or access your smart account on Stellar Testnet with a recovery key
@@ -251,7 +251,7 @@ function App() {
                 </button>
               </div>
               <p className="welcome-disclaimer">
-                Testnet only · no real money · transfers are not available
+                Stellar Testnet · no real-money transfers
               </p>
             </div>
 
@@ -312,8 +312,8 @@ function App() {
             <h2 id="recovery-title">Save your recovery key</h2>
             <p>
               This key controls your Ed25519 smart account. FamPay will not store or recover it.
-              Anyone with the key can control the account. This is a Testnet-only demo; never
-              reuse this key on Mainnet.
+              Anyone with the key can control the account. This key is for Stellar Testnet only;
+              never reuse it on Mainnet.
             </p>
             <code className="recovery-secret">{ed25519Secret}</code>
             <button
@@ -485,7 +485,7 @@ function App() {
           </p>
         )}
 
-        <footer className="card-footer">Stellar Testnet demo · no real money</footer>
+        <footer className="card-footer">Stellar Testnet · no real-money transfers</footer>
       </section>
     </main>
   )

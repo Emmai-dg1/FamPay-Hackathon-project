@@ -1,13 +1,14 @@
-import { Address, Keypair, Networks, StrKey, hash, xdr } from '@stellar/stellar-sdk'
+import { Address, Asset, Keypair, Networks, StrKey, hash, xdr } from '@stellar/stellar-sdk'
 import { Server } from '@stellar/stellar-sdk/rpc'
 import { Client } from 'smart-account-kit-bindings'
 import type { Signer } from 'smart-account-kit-bindings'
-import { createEd25519Signer } from 'smart-account-kit'
+import { SmartAccountKit, createEd25519Signer } from 'smart-account-kit'
 
 const TESTNET_RPC_URL = 'https://soroban-testnet.stellar.org'
 const ACCOUNT_WASM_HASH =
   'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1'
 const ED25519_VERIFIER_ADDRESS = 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4'
+const WEBAUTHN_VERIFIER_ADDRESS = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F'
 
 export function generateEd25519RecoveryKey(): string {
   return Keypair.random().secret()
@@ -97,6 +98,62 @@ export async function connectEd25519SmartAccount(
   }
 
   throw new Error('This recovery key does not match a signer on that smart account.')
+}
+
+export async function sendTestnetXlm(
+  secretKey: string,
+  contractId: string,
+  recipientAddress: string,
+  amount: number,
+): Promise<{ transactionHash: string }> {
+  if (!StrKey.isValidContract(contractId)) {
+    throw new Error('The smart-account address is invalid.')
+  }
+  if (!StrKey.isValidEd25519PublicKey(recipientAddress)) {
+    throw new Error('Enter a valid Stellar public key beginning with G.')
+  }
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('Enter an amount greater than zero.')
+  }
+
+  const keypair = parseRecoveryKey(secretKey)
+  const kit = new SmartAccountKit({
+    rpcUrl: TESTNET_RPC_URL,
+    networkPassphrase: Networks.TESTNET,
+    accountWasmHash: ACCOUNT_WASM_HASH,
+    webauthnVerifierAddress: WEBAUTHN_VERIFIER_ADDRESS,
+    ed25519VerifierAddress: ED25519_VERIFIER_ADDRESS,
+  })
+
+  Object.defineProperties(kit, {
+    _contractId: {
+      configurable: true,
+      writable: true,
+      value: contractId,
+    },
+    _credentialId: {
+      configurable: true,
+      writable: true,
+      value: keypair.publicKey(),
+    },
+  })
+  kit.externalSigners.addEd25519FromSecret(secretKey)
+  const signers = await kit.multiSigners.getAvailableSigners()
+  const selectedSigners = kit.multiSigners.buildSelectedSigners(
+    signers,
+    kit.credentialId,
+  )
+  const result = await kit.multiSigners.transfer(
+    Asset.native().contractId(Networks.TESTNET),
+    recipientAddress,
+    amount,
+    selectedSigners,
+  )
+
+  if (!result.success) {
+    throw new Error(result.error.message)
+  }
+  return { transactionHash: result.hash }
 }
 
 export function deriveEd25519SmartAccountAddress(secretKey: string): string {

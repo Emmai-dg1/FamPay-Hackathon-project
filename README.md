@@ -1,6 +1,6 @@
 # FamPay
 
-FamPay is a Stellar Testnet prototype for family allowances. The planned product lets a parent fund a smart account and set a daily spending limit for a family member, who authorizes activity with a passkey.
+FamPay is a Stellar Testnet family-wallet application. It provides Ed25519 smart-account access, live XLM balances, profile and family-link management, and Testnet XLM transfers.
 
 ## Who it is for
 
@@ -12,7 +12,7 @@ Families sending money to relatives, including across borders, who want simple w
 
 The dashboard shows the live Testnet XLM balance and includes profile setup, in-app family requests, and light/dark/system themes. Send and Request shortcuts explain that transfers are not yet available. Profile and family data require the Vercel/Neon configuration described below. BVN collection is deferred until a secure verification provider is selected.
 
-Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the displayed key before deployment. After account creation, download the complete login and recovery file from the wallet dashboard; it contains both the smart-account address and secret key. Use that file for future logins, with no separate address entry. Never use this flow with a valuable or Mainnet key. The dashboard reads the wallet's live native XLM balance from Stellar Testnet. Transfers, payment methods, and spending-limit policies are not implemented. This is a Testnet hackathon prototype, not a production wallet.
+Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the displayed key before deployment. After account creation, download the complete login and recovery file from the wallet dashboard; it contains both the smart-account address and secret key. Use that file for future logins, with no separate address entry. Never use this flow with a valuable or Mainnet key. The dashboard reads the wallet's live native XLM balance from Stellar Testnet. Daily spending-limit policies are not implemented yet. This application is Testnet-only and must not be used with Mainnet secrets or assets.
 
 ## How to run
 

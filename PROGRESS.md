@@ -1,8 +1,8 @@
 # Progress
 
-## Phase 2 — smart-account creation, login, and dashboard
+## Phase 2 — smart-account creation, login, dashboard, and transfers
 
-- **Screen:** responsive account card with Ed25519 account creation, recovery-file login, and a wallet dashboard after either flow.
+- **Screen:** responsive account card with Ed25519 account creation, recovery-file login, live balance, and wallet dashboard.
 - **Account creation:** passkey creation was removed from the frontend; Ed25519 deployment uses Testnet Friendbot and Stellar RPC.
 - **Login:** new wallets derive their stable smart-account address from the recovery key and verify the key's public key against the on-chain signer. Older random-address wallets continue to use their complete recovery-details file.
 - **Ed25519 behavior:** generates a Testnet signer in the browser, requires the user to save its recovery key, funds the signer through Friendbot, and deploys directly through Stellar RPC. FamPay does not persist or receive the secret.

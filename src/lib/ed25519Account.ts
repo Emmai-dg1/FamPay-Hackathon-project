@@ -1,4 +1,5 @@
 import { Address, Asset, Keypair, Networks, StrKey, hash, xdr } from '@stellar/stellar-sdk'
+import { Client as ContractClient } from '@stellar/stellar-sdk/contract'
 import { Server } from '@stellar/stellar-sdk/rpc'
 import { Client } from 'smart-account-kit-bindings'
 import type { Signer } from 'smart-account-kit-bindings'
@@ -9,6 +10,7 @@ const ACCOUNT_WASM_HASH =
   'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1'
 const ED25519_VERIFIER_ADDRESS = 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4'
 const WEBAUTHN_VERIFIER_ADDRESS = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F'
+const INITIAL_SMART_ACCOUNT_FUNDING_STROOPS = 100n * 10_000_000n
 
 export function generateEd25519RecoveryKey(): string {
   return Keypair.random().secret()
@@ -18,6 +20,8 @@ export async function createEd25519SmartAccount(secretKey: string): Promise<{
   contractId: string
   signerAddress: string
   transactionHash: string
+  fundingTransactionHash?: string
+  fundingError?: string
 }> {
   const keypair = Keypair.fromSecret(secretKey)
   const server = new Server(TESTNET_RPC_URL)
@@ -52,11 +56,51 @@ export async function createEd25519SmartAccount(secretKey: string): Promise<{
     throw new Error('The Testnet account deployment was not confirmed.')
   }
 
+  let fundingTransactionHash: string | undefined
+  let fundingError: string | undefined
+  try {
+    fundingTransactionHash = await fundTestnetSmartAccount(secretKey, contractId)
+  } catch (error) {
+    fundingError = error instanceof Error
+      ? error.message
+      : 'The smart account was created, but its initial Testnet funding was not confirmed.'
+  }
+
   return {
     contractId,
     signerAddress: keypair.publicKey(),
     transactionHash,
+    ...(fundingTransactionHash ? { fundingTransactionHash } : {}),
+    ...(fundingError ? { fundingError } : {}),
   }
+}
+
+export async function fundTestnetSmartAccount(
+  secretKey: string,
+  contractId: string,
+): Promise<string> {
+  if (!StrKey.isValidContract(contractId)) {
+    throw new Error('The smart-account address is invalid.')
+  }
+  const keypair = parseRecoveryKey(secretKey)
+  const token = await ContractClient.from({
+    contractId: Asset.native().contractId(Networks.TESTNET),
+    networkPassphrase: Networks.TESTNET,
+    rpcUrl: TESTNET_RPC_URL,
+    publicKey: keypair.publicKey(),
+    signTransaction: keypair,
+  })
+  const transaction = await ContractClient.invoke(token, 'transfer', {
+    from: Address.fromString(keypair.publicKey()),
+    to: Address.fromString(contractId),
+    amount: INITIAL_SMART_ACCOUNT_FUNDING_STROOPS,
+  })
+  const sent = await transaction.signAndSend()
+  const transactionHash = sent.sendTransactionResponse?.hash
+  if (sent.getTransactionResponse?.status !== 'SUCCESS' || !transactionHash) {
+    throw new Error('The account was created, but its 100 XLM Testnet funding was not confirmed.')
+  }
+  return transactionHash
 }
 
 export async function connectEd25519SmartAccount(

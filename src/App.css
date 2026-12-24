@@ -1947,13 +1947,16 @@ input {
   color: #f0d99c;
 }
 
-:root[data-theme="dark"] .recovery-banner {
+:root[data-theme="dark"] .recovery-banner,
+:root[data-theme="dark"] .funding-banner {
   border-color: #315a82;
   background: #142c46;
 }
 
 :root[data-theme="dark"] .recovery-banner h2,
-:root[data-theme="dark"] .recovery-banner p {
+:root[data-theme="dark"] .recovery-banner p,
+:root[data-theme="dark"] .funding-banner h2,
+:root[data-theme="dark"] .funding-banner p {
   color: #d5e8fc;
 }
 
@@ -1982,13 +1985,16 @@ input {
     color: #f0d99c;
   }
 
-  :root[data-theme="system"] .recovery-banner {
+  :root[data-theme="system"] .recovery-banner,
+  :root[data-theme="system"] .funding-banner {
     border-color: #315a82;
     background: #142c46;
   }
 
   :root[data-theme="system"] .recovery-banner h2,
-  :root[data-theme="system"] .recovery-banner p {
+  :root[data-theme="system"] .recovery-banner p,
+  :root[data-theme="system"] .funding-banner h2,
+  :root[data-theme="system"] .funding-banner p {
     color: #d5e8fc;
   }
 
@@ -2355,5 +2361,97 @@ input {
     align-items: flex-start;
     flex-direction: column;
     gap: 0.5rem;
+  }
+}
+
+.dashboard-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dashboard-nav-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.dashboard-nav-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dashboard-nav-button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.funding-banner {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #b8d7f4;
+  border-radius: 1rem;
+  background: #eaf4ff;
+}
+
+.funding-banner h2 {
+  margin: 0;
+  color: #143b64;
+  font-size: 0.85rem;
+}
+
+.funding-banner p {
+  margin: 0.3rem 0 0;
+  color: #46627e;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.funding-banner .recovery-download {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .dashboard-nav {
+    gap: 0.25rem;
+  }
+
+  .dashboard-nav-button {
+    width: 2.35rem;
+    min-height: 2.35rem;
+    justify-content: center;
+    padding: 0.25rem;
+  }
+
+  .dashboard-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .funding-banner {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

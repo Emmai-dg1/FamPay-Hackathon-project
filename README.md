@@ -10,7 +10,7 @@ Families sending money to relatives, including across borders, who want simple w
 
 **Phase 2 account creation, login, and dashboard.** A welcome page offers clear account-creation and login entry points. Account creation uses a Testnet-only Ed25519 recovery key: it generates a key in the browser, asks the user to back it up, funds its Testnet account through Friendbot, and deploys a smart account directly through Stellar RPC. New smart-account addresses are derived deterministically from the recovery key, so key-only login works across devices. Older wallets created with random addresses can still log in using their full recovery-details file. The key is not saved or sent to the server. Passkey account creation is currently removed from the frontend.
 
-The dashboard shows the live Testnet XLM balance and includes profile setup, in-app family requests, and light/dark/system themes. Send and Request shortcuts explain that transfers are not yet available. Profile and family data require the Vercel/Neon configuration described below. BVN collection is deferred until a secure verification provider is selected.
+The dashboard shows the live Testnet XLM balance and includes profile setup, in-app family requests, and light/dark/system themes. New smart accounts receive 100 Testnet XLM from their Friendbot-funded signer after deployment; the dashboard reports funding separately if the transfer is not confirmed. Testnet XLM has no real-world value. Profile and family data require the Vercel/Neon configuration described below. BVN collection is deferred until a secure verification provider is selected.
 
 Ed25519 account creation and login do not use the relay. The Ed25519 secret is not stored by FamPay; losing it means losing access, and anyone with it can control the Testnet signer. Save the displayed key before deployment. After account creation, download the complete login and recovery file from the wallet dashboard; it contains both the smart-account address and secret key. Use that file for future logins, with no separate address entry. Never use this flow with a valuable or Mainnet key. The dashboard reads the wallet's live native XLM balance from Stellar Testnet. Daily spending-limit policies are not implemented yet. This application is Testnet-only and must not be used with Mainnet secrets or assets.
 
@@ -63,6 +63,8 @@ Requirements: Node.js 22.18 or newer and npm.
    ```
 
    Use the first value for `SESSION_SECRET` and the second for `PROFILE_ENCRYPTION_KEY`. Redeploy after adding or changing variables. For local API development, run `vercel dev`; `npm run dev` starts Vite only and does not serve Vercel functions.
+
+   If the app displays a missing secure session key message, `SESSION_SECRET` is not available to the deployed function. Add the generated value as a server-only Vercel environment variable for both Production and Preview, then redeploy. Never put it in a `VITE_` variable or commit it.
 
 The existing `/api/profile` feature authenticates with a one-time challenge signed locally by the wallet's Ed25519 key. The secret key is not sent to or stored by the API. Phone and email are encrypted before being stored. BVN collection is intentionally unavailable until a trusted verification provider is chosen.
 

@@ -58,7 +58,10 @@ function getDatabase() {
 function getSessionSecret(): Uint8Array {
   const secret = process.env.SESSION_SECRET?.trim()
   if (!secret || secret.length < 32) {
-    throw new ApiError('Profile services are not configured with a secure session key.', 503)
+    throw new ApiError(
+      'Set a server-only SESSION_SECRET of at least 32 characters in Vercel for Production and Preview, then redeploy.',
+      503,
+    )
   }
   return new TextEncoder().encode(secret)
 }
@@ -290,6 +293,7 @@ async function verifySignerOnChain(walletId: string, signerAddress: string): Pro
 }
 
 async function createChallenge(body: ProfileRequestBody): Promise<Response> {
+  getSessionSecret()
   const walletId = requireWalletId(body.walletId)
   const signerAddress = requireSignerAddress(body.signerAddress)
   const sql = getDatabase()

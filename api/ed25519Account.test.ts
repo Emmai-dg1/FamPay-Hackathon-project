@@ -4,9 +4,11 @@ import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import type { Signer } from 'smart-account-kit-bindings'
 import {
   deriveEd25519SmartAccountAddress,
+  fundTestnetSmartAccount,
   formatEd25519RecoveryDetails,
   matchesEd25519Signer,
   parseEd25519RecoveryDetails,
+  sendTestnetXlm,
 } from '../src/lib/ed25519Account.ts'
 import { formatXlmBalance } from '../src/lib/stellarBalance.ts'
 
@@ -78,6 +80,28 @@ test('derives a stable smart-account address from a recovery key', () => {
   assert.equal(address, deriveEd25519SmartAccountAddress(recoveryKey))
   assert.notEqual(address, deriveEd25519SmartAccountAddress(anotherRecoveryKey))
   assert.equal(StrKey.isValidContract(address), true)
+})
+
+test('rejects invalid funding addresses before making network requests', async () => {
+  await assert.rejects(
+    fundTestnetSmartAccount(Keypair.random().secret(), 'invalid'),
+    /smart-account address is invalid/i,
+  )
+})
+
+test('validates transfer recipient and amount before making network requests', async () => {
+  const secretKey = Keypair.random().secret()
+  const contractId = deriveEd25519SmartAccountAddress(secretKey)
+  const recipientAddress = Keypair.random().publicKey()
+
+  await assert.rejects(
+    sendTestnetXlm(secretKey, contractId, 'invalid', 1),
+    /valid stellar public key/i,
+  )
+  await assert.rejects(
+    sendTestnetXlm(secretKey, contractId, recipientAddress, 0),
+    /amount greater than zero/i,
+  )
 })
 
 test('formats Testnet XLM balances from stroops without inventing precision', () => {

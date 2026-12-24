@@ -14,7 +14,7 @@ Requirements: Node.js 22.18 or newer and npm.
 
 The Stellar Testnet network configuration is fixed in the app. Never add a private key or service API key to a `VITE_` variable.
 
-Set `CHANNELS_API_KEY` as a server-only environment variable in Vercel for Production and Preview for passkey deployments. Generate it from [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Do not commit the key or share it in chat. Redeploy after adding it. The example relay URL points local Vite to the deployed API route; Vite does not run Vercel functions locally. The Ed25519 path uses a browser-generated Testnet key and Friendbot/RPC directly; never store the secret in app storage or use it on Mainnet.
+Set `CHANNELS_API_KEY` as a server-only environment variable in Vercel for Production and Preview for passkey deployments. Generate it from [OpenZeppelin Channels Testnet](https://channels.openzeppelin.com/testnet/gen). Do not commit the key or share it in chat. Redeploy after adding it. The example relay URL points local Vite to the deployed API route; Vite does not run Vercel functions locally. The Ed25519 path uses a browser-generated Testnet key and Friendbot/RPC directly, then funds new smart accounts with 100 Testnet XLM from the signer. Never store the secret in app storage or use it on Mainnet.
 
 ## Current limitations
 

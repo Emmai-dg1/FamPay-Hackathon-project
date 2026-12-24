@@ -14,6 +14,7 @@ import {
 } from '../lib/profileApi'
 import { fetchTestnetXlmBalance } from '../lib/stellarBalance'
 import {
+  fundTestnetSmartAccount,
   formatEd25519RecoveryDetails,
   sendTestnetXlm,
 } from '../lib/ed25519Account'
@@ -22,6 +23,8 @@ import { isThemePreference, type ThemePreference } from '../lib/theme'
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
+  fundingTransactionHash?: string
+  fundingError?: string
   action: 'created' | 'signed-in'
   authMethod: 'Ed25519 recovery key'
   displayName?: string
@@ -52,6 +55,7 @@ export function WalletDashboard({
     displayName: wallet.displayName ?? '',
   })
   const [view, setView] = useState<DashboardView>('home')
+  const [viewHistory, setViewHistory] = useState<DashboardView[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileReady, setProfileReady] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
@@ -73,6 +77,11 @@ export function WalletDashboard({
   const [sendLoading, setSendLoading] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [sendSuccess, setSendSuccess] = useState<string | null>(null)
+  const [fundingTransactionHash, setFundingTransactionHash] = useState(
+    wallet.fundingTransactionHash,
+  )
+  const [fundingError, setFundingError] = useState(wallet.fundingError ?? null)
+  const [fundingLoading, setFundingLoading] = useState(false)
 
   const refreshBalance = useCallback(async () => {
     if (!wallet.signerAddress) {
@@ -162,9 +171,45 @@ export function WalletDashboard({
   const accountUrl = `https://stellar.expert/explorer/testnet/contract/${wallet.contractId}`
 
   function navigateTo(nextView: DashboardView) {
+    if (nextView === view) return
+    setViewHistory((history) => [...history, view])
     setView(nextView)
     setMenuOpen(false)
     setProfileMessage(null)
+  }
+
+  function navigateBack() {
+    const previousView = viewHistory[viewHistory.length - 1]
+    setViewHistory((history) => history.slice(0, -1))
+    setView(previousView ?? 'home')
+    setMenuOpen(false)
+    setProfileMessage(null)
+  }
+
+  function navigateHome() {
+    setView('home')
+    setViewHistory([])
+    setMenuOpen(false)
+    setProfileMessage(null)
+  }
+
+  async function handleRetryFunding() {
+    if (!wallet.recoverySecret) {
+      setFundingError('Sign in again with your recovery key before funding this account.')
+      return
+    }
+
+    setFundingLoading(true)
+    setFundingError(null)
+    try {
+      const hash = await fundTestnetSmartAccount(wallet.recoverySecret, wallet.contractId)
+      setFundingTransactionHash(hash)
+      await refreshBalance()
+    } catch (error) {
+      setFundingError(errorMessage(error, 'Could not fund this Testnet smart account.'))
+    } finally {
+      setFundingLoading(false)
+    }
   }
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
@@ -271,10 +316,30 @@ export function WalletDashboard({
     <div className="bank-app">
       <main className="bank-main" id="overview">
         <header className="bank-topbar">
-          <a className="bank-brand" href="#overview" onClick={() => navigateTo('home')} aria-label="FamPay home">
+          <a className="bank-brand" href="#overview" onClick={navigateHome} aria-label="FamPay home">
             <span className="brand-mark" aria-hidden="true">f</span>
             <span>FamPay</span>
           </a>
+          <nav className="dashboard-nav" aria-label="Dashboard navigation">
+            <button
+              className="dashboard-nav-button"
+              type="button"
+              onClick={navigateBack}
+              disabled={viewHistory.length === 0}
+            >
+              <span aria-hidden="true">←</span>
+              <span className="dashboard-nav-label">Back</span>
+            </button>
+            <button
+              className="dashboard-nav-button"
+              type="button"
+              onClick={navigateHome}
+              aria-current={view === 'home' ? 'page' : undefined}
+            >
+              <span aria-hidden="true">⌂</span>
+              <span className="dashboard-nav-label">Home</span>
+            </button>
+          </nav>
           <span className="network-pill">
             <span className="network-dot" aria-hidden="true" />
             Stellar Testnet
@@ -423,6 +488,38 @@ export function WalletDashboard({
               </a>
             </section>
 
+            {wallet.action === 'created' && (
+              <section className="funding-banner" aria-live="polite">
+                <div>
+                  <h2>{fundingError ? 'Smart account needs funding' : 'Smart account funded'}</h2>
+                  <p>
+                    {fundingError
+                      ? `The account was created, but its initial 100 XLM Testnet funding failed: ${fundingError}`
+                      : '100 XLM in Testnet funds were transferred from the Friendbot-funded signer.'}
+                  </p>
+                </div>
+                {fundingError ? (
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => void handleRetryFunding()}
+                    disabled={fundingLoading}
+                  >
+                    {fundingLoading ? 'Funding…' : 'Retry funding'}
+                  </button>
+                ) : fundingTransactionHash ? (
+                  <a
+                    className="recovery-download"
+                    href={`https://stellar.expert/explorer/testnet/tx/${fundingTransactionHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View funding
+                  </a>
+                ) : null}
+              </section>
+            )}
+
             {wallet.action === 'created' && wallet.recoverySecret && wallet.signerAddress && (
               <section className="recovery-banner" aria-labelledby="recovery-details-title">
                 <div className="recovery-banner-icon" aria-hidden="true">!</div>
@@ -453,20 +550,38 @@ export function WalletDashboard({
               <p className="bank-subtitle">Wallet activity recorded on Stellar Testnet.</p>
             </div>
             {wallet.transactionHash ? (
-              <article className="activity-row">
-                <span className="activity-mark" aria-hidden="true">✓</span>
-                <div>
-                  <strong>Smart account created</strong>
-                  <span>Account deployed on Stellar Testnet</span>
-                </div>
-                <a
-                  href={`https://stellar.expert/explorer/testnet/tx/${wallet.transactionHash}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View
-                </a>
-              </article>
+              <>
+                <article className="activity-row">
+                  <span className="activity-mark" aria-hidden="true">✓</span>
+                  <div>
+                    <strong>Smart account created</strong>
+                    <span>Account deployed on Stellar Testnet</span>
+                  </div>
+                  <a
+                    href={`https://stellar.expert/explorer/testnet/tx/${wallet.transactionHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View
+                  </a>
+                </article>
+                {fundingTransactionHash && (
+                  <article className="activity-row">
+                    <span className="activity-mark" aria-hidden="true">✓</span>
+                    <div>
+                      <strong>Smart account funded</strong>
+                      <span>100 XLM transferred from the Testnet signer</span>
+                    </div>
+                    <a
+                      href={`https://stellar.expert/explorer/testnet/tx/${fundingTransactionHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View
+                    </a>
+                  </article>
+                )}
+              </>
             ) : (
               <p className="empty-state">
                 No wallet activity is available for this session yet. Payment history is not

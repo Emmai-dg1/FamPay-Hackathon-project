@@ -12,6 +12,8 @@ import {
 interface ActiveWallet {
   contractId: string
   transactionHash?: string
+  fundingTransactionHash?: string
+  fundingError?: string
   action: 'created' | 'signed-in'
   authMethod: 'Ed25519 recovery key'
   displayName?: string
@@ -348,7 +350,7 @@ function App() {
                 <span className="spinner" aria-hidden="true" />
               )}
               {pendingAction === 'create-ed25519'
-                ? 'Funding and deploying on Stellar Testnet…'
+                ? 'Funding signer, deploying and funding account…'
                 : 'Create Ed25519 account'}
             </button>
             <button

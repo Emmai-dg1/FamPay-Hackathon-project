@@ -153,8 +153,9 @@ export async function sendTestnetXlm(
   if (!StrKey.isValidContract(contractId)) {
     throw new Error('The smart-account address is invalid.')
   }
-  if (!StrKey.isValidEd25519PublicKey(recipientAddress)) {
-    throw new Error('Enter a valid Stellar public key beginning with G.')
+  const normalizedRecipient = recipientAddress.trim()
+  if (!isValidTestnetRecipientAddress(normalizedRecipient)) {
+    throw new Error('Enter a valid Stellar account (G...) or smart-account address (C...).')
   }
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error('Enter an amount greater than zero.')
@@ -189,7 +190,7 @@ export async function sendTestnetXlm(
   )
   const result = await kit.multiSigners.transfer(
     Asset.native().contractId(Networks.TESTNET),
-    recipientAddress,
+    normalizedRecipient,
     amount,
     selectedSigners,
   )
@@ -198,6 +199,10 @@ export async function sendTestnetXlm(
     throw new Error(result.error.message)
   }
   return { transactionHash: result.hash }
+}
+
+export function isValidTestnetRecipientAddress(address: string): boolean {
+  return StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address)
 }
 
 export function deriveEd25519SmartAccountAddress(secretKey: string): string {

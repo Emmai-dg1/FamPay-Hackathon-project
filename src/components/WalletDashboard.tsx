@@ -866,14 +866,14 @@ export function WalletDashboard({
                 <p className="bank-kicker">Transfer</p>
                 <h2>Send XLM</h2>
               </div>
-              <label htmlFor="send-recipient">Recipient Stellar public key</label>
+              <label htmlFor="send-recipient">Recipient account or smart-account address</label>
               <input
                 id="send-recipient"
                 type="text"
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                placeholder="G..."
+                placeholder="G... or C..."
                 value={sendRecipient}
                 onChange={(event) => setSendRecipient(event.target.value)}
                 disabled={sendLoading}

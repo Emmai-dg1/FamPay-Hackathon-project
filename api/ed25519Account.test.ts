@@ -6,6 +6,7 @@ import {
   deriveEd25519SmartAccountAddress,
   fundTestnetSmartAccount,
   formatEd25519RecoveryDetails,
+  isValidTestnetRecipientAddress,
   matchesEd25519Signer,
   parseEd25519RecoveryDetails,
   sendTestnetXlm,
@@ -89,6 +90,15 @@ test('rejects invalid funding addresses before making network requests', async (
   )
 })
 
+test('accepts Stellar account and smart-account recipients', () => {
+  const recoveryKey = Keypair.random().secret()
+  const smartAccountAddress = deriveEd25519SmartAccountAddress(recoveryKey)
+
+  assert.equal(isValidTestnetRecipientAddress(Keypair.random().publicKey()), true)
+  assert.equal(isValidTestnetRecipientAddress(smartAccountAddress), true)
+  assert.equal(isValidTestnetRecipientAddress('invalid'), false)
+})
+
 test('validates transfer recipient and amount before making network requests', async () => {
   const secretKey = Keypair.random().secret()
   const contractId = deriveEd25519SmartAccountAddress(secretKey)
@@ -96,7 +106,7 @@ test('validates transfer recipient and amount before making network requests', a
 
   await assert.rejects(
     sendTestnetXlm(secretKey, contractId, 'invalid', 1),
-    /valid stellar public key/i,
+    /stellar account \(g\.\.\.\) or smart-account address \(c\.\.\.\)/i,
   )
   await assert.rejects(
     sendTestnetXlm(secretKey, contractId, recipientAddress, 0),

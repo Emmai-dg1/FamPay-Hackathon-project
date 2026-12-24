@@ -110,20 +110,40 @@ test('rejects invalid funding addresses before making network requests', async (
 test('accepts Stellar account and smart-account recipients', () => {
   const recoveryKey = Keypair.random().secret()
   const smartAccountAddress = deriveEd25519SmartAccountAddress(recoveryKey)
+  const stellarPublicKey = Keypair.random().publicKey()
 
-  assert.equal(isValidTestnetRecipientAddress(Keypair.random().publicKey()), true)
+  assert.equal(isValidTestnetRecipientAddress(stellarPublicKey), true)
   assert.equal(isValidTestnetRecipientAddress(smartAccountAddress), true)
   assert.equal(isValidTestnetRecipientAddress('invalid'), false)
+})
+
+test('validates recipient addresses against the selected transfer type', () => {
+  const stellarPublicKey = Keypair.random().publicKey()
+  const smartAccountAddress = deriveEd25519SmartAccountAddress(Keypair.random().secret())
+
+  assert.equal(isValidTestnetRecipientAddress(stellarPublicKey, 'stellar-public-key'), true)
+  assert.equal(isValidTestnetRecipientAddress(stellarPublicKey, 'smart-account-address'), false)
+  assert.equal(isValidTestnetRecipientAddress(smartAccountAddress, 'smart-account-address'), true)
+  assert.equal(isValidTestnetRecipientAddress(smartAccountAddress, 'stellar-public-key'), false)
 })
 
 test('validates transfer recipient and amount before making network requests', async () => {
   const secretKey = Keypair.random().secret()
   const contractId = deriveEd25519SmartAccountAddress(secretKey)
   const recipientAddress = Keypair.random().publicKey()
+  const recipientContract = deriveEd25519SmartAccountAddress(Keypair.random().secret())
 
   await assert.rejects(
     sendTestnetXlm(secretKey, contractId, 'invalid', 1),
     /stellar account \(g\.\.\.\) or smart-account address \(c\.\.\.\)/i,
+  )
+  await assert.rejects(
+    sendTestnetXlm(secretKey, contractId, recipientAddress, 1, 'smart-account-address'),
+    /smart-account address starting with c/i,
+  )
+  await assert.rejects(
+    sendTestnetXlm(secretKey, contractId, recipientContract, 1, 'stellar-public-key'),
+    /stellar public key starting with g/i,
   )
   await assert.rejects(
     sendTestnetXlm(secretKey, contractId, recipientAddress, 0),

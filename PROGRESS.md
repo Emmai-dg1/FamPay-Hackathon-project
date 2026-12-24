@@ -2,7 +2,8 @@
 
 ## Phase 2 — smart-account creation, login, dashboard, and transfers
 
-- **Screen:** responsive account flow, explanatory welcome page, recovery-file login, live balance, and wallet dashboard with separate Send and Receive screens.
+- **Screen:** responsive account flow, explanatory welcome page, recovery-file login, live balance, and wallet dashboard with separate Send and Receive screens. Receive displays both the classic Stellar public key and smart-account address.
+- **Transfers:** explicitly choose a `G...` Stellar public key or `C...` smart-account address. Classic-account funds are separate from the FamPay smart-account balance.
 - **Account creation:** passkey creation was removed from the frontend; Ed25519 deployment uses Testnet Friendbot and Stellar RPC, then transfers 100 Testnet XLM into the new smart account.
 - **Login:** new wallets derive their stable smart-account address from the recovery key and verify the key's public key against the on-chain signer. The downloaded recovery file restores the same key-only login address. Older random-address wallets continue to use their complete recovery-details file.
 - **Profile security:** the profile API uses a one-time signed challenge, a short-lived HttpOnly session, and AES-GCM encryption for phone/email fields. Recovery secrets remain client-side; the backend requires server-only Vercel/Neon configuration.

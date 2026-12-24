@@ -12,6 +12,8 @@ const ED25519_VERIFIER_ADDRESS = 'CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWE
 const WEBAUTHN_VERIFIER_ADDRESS = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F'
 const INITIAL_SMART_ACCOUNT_FUNDING_STROOPS = 100n * 10_000_000n
 
+export type TestnetRecipientType = 'stellar-public-key' | 'smart-account-address'
+
 export function generateEd25519RecoveryKey(): string {
   return Keypair.random().secret()
 }
@@ -149,12 +151,19 @@ export async function sendTestnetXlm(
   contractId: string,
   recipientAddress: string,
   amount: number,
+  recipientType?: TestnetRecipientType,
 ): Promise<{ transactionHash: string }> {
   if (!StrKey.isValidContract(contractId)) {
     throw new Error('The smart-account address is invalid.')
   }
   const normalizedRecipient = recipientAddress.trim()
-  if (!isValidTestnetRecipientAddress(normalizedRecipient)) {
+  if (!isValidTestnetRecipientAddress(normalizedRecipient, recipientType)) {
+    if (recipientType === 'stellar-public-key') {
+      throw new Error('Enter a valid Stellar public key starting with G.')
+    }
+    if (recipientType === 'smart-account-address') {
+      throw new Error('Enter a valid smart-account address starting with C.')
+    }
     throw new Error('Enter a valid Stellar account (G...) or smart-account address (C...).')
   }
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -201,7 +210,12 @@ export async function sendTestnetXlm(
   return { transactionHash: result.hash }
 }
 
-export function isValidTestnetRecipientAddress(address: string): boolean {
+export function isValidTestnetRecipientAddress(
+  address: string,
+  recipientType?: TestnetRecipientType,
+): boolean {
+  if (recipientType === 'stellar-public-key') return StrKey.isValidEd25519PublicKey(address)
+  if (recipientType === 'smart-account-address') return StrKey.isValidContract(address)
   return StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address)
 }
 

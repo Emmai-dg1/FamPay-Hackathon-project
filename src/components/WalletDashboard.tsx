@@ -17,6 +17,7 @@ import {
   fundTestnetSmartAccount,
   formatEd25519RecoveryDetails,
   sendTestnetXlm,
+  type TestnetRecipientType,
 } from '../lib/ed25519Account'
 import { isThemePreference, type ThemePreference } from '../lib/theme'
 
@@ -72,6 +73,8 @@ export function WalletDashboard({
   const [hasSearched, setHasSearched] = useState(false)
   const [searching, setSearching] = useState(false)
   const [activeFamilyRequest, setActiveFamilyRequest] = useState<string | null>(null)
+  const [sendRecipientType, setSendRecipientType] =
+    useState<TestnetRecipientType>('smart-account-address')
   const [sendRecipient, setSendRecipient] = useState('')
   const [sendAmount, setSendAmount] = useState('')
   const [sendLoading, setSendLoading] = useState(false)
@@ -170,6 +173,7 @@ export function WalletDashboard({
   const displayName = profile.displayName.trim() || wallet.displayName?.trim() || ''
   const firstName = displayName.split(/\s+/)[0] || 'there'
   const avatarLetter = displayName.charAt(0).toUpperCase() || 'F'
+  const signerAddress = wallet.signerAddress
   const accountUrl = `https://stellar.expert/explorer/testnet/contract/${wallet.contractId}`
 
   function navigateTo(nextView: DashboardView) {
@@ -294,6 +298,7 @@ export function WalletDashboard({
         wallet.contractId,
         sendRecipient.trim(),
         amount,
+        sendRecipientType,
       )
       setSendSuccess('Payment confirmed on Stellar Testnet.')
       setSendTransactionHash(result.transactionHash)
@@ -307,12 +312,12 @@ export function WalletDashboard({
     }
   }
 
-  async function handleCopyReceiveAddress() {
+  async function handleCopyReceiveAddress(address: string, addressName: string) {
     try {
-      await navigator.clipboard.writeText(wallet.contractId)
-      setReceiveMessage('Smart-account address copied.')
+      await navigator.clipboard.writeText(address)
+      setReceiveMessage(`${addressName} copied to clipboard.`)
     } catch {
-      setReceiveMessage('Could not copy the address. Select it and copy it manually.')
+      setReceiveMessage(`Could not copy the ${addressName.toLowerCase()}. Select it and copy it manually.`)
     }
   }
 
@@ -895,19 +900,43 @@ export function WalletDashboard({
               </p>
             </div>
             <form className="bank-panel profile-form transfer-form" onSubmit={(event) => void handleSendXlm(event)}>
-              <label htmlFor="send-recipient">Recipient account or smart-account address</label>
+              <label htmlFor="send-recipient-type">Recipient address type</label>
+              <select
+                id="send-recipient-type"
+                value={sendRecipientType}
+                onChange={(event) => {
+                  setSendRecipientType(
+                    event.target.value === 'stellar-public-key'
+                      ? 'stellar-public-key'
+                      : 'smart-account-address',
+                  )
+                  setSendError(null)
+                }}
+                disabled={sendLoading}
+              >
+                <option value="smart-account-address">FamPay smart-account address (C...)</option>
+                <option value="stellar-public-key">Stellar public key (G...)</option>
+              </select>
+              <label htmlFor="send-recipient">
+                {sendRecipientType === 'stellar-public-key' ? 'Recipient Stellar public key' : 'Recipient smart-account address'}
+              </label>
               <input
                 id="send-recipient"
                 type="text"
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                placeholder="G... or C..."
+                placeholder={sendRecipientType === 'stellar-public-key' ? 'G...' : 'C...'}
                 value={sendRecipient}
                 onChange={(event) => setSendRecipient(event.target.value)}
                 disabled={sendLoading}
                 required
               />
+              <p className="recovery-note">
+                {sendRecipientType === 'smart-account-address'
+                  ? 'Sends to the recipient’s FamPay smart account and appears in their FamPay balance.'
+                  : 'Sends to the recipient’s classic Stellar account, separate from their FamPay balance. Ask for their public key only, never their secret key.'}
+              </p>
               <label htmlFor="send-amount">Amount (XLM)</label>
               <input
                 id="send-amount"
@@ -954,20 +983,45 @@ export function WalletDashboard({
               </p>
             </div>
             <section className="bank-panel receive-panel" aria-labelledby="receive-address-title">
-              <span className="payment-empty-icon" aria-hidden="true">↓</span>
-              <h2 id="receive-address-title">Your smart-account address</h2>
-              <code className="payment-address">{wallet.contractId}</code>
-              <button
-                className="button button-secondary"
-                type="button"
-                onClick={() => void handleCopyReceiveAddress()}
-              >
-                Copy address
-              </button>
+              <div className="receive-address-list">
+                <article className="receive-address-card">
+                  <h2 id="receive-address-title">FamPay smart-account address (C...)</h2>
+                  <p>Share this to receive XLM directly into the balance shown in FamPay.</p>
+                  <code className="receive-address-value">{wallet.contractId}</code>
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => void handleCopyReceiveAddress(wallet.contractId, 'Smart-account address')}
+                  >
+                    Copy smart-account address
+                  </button>
+                </article>
+                {signerAddress ? (
+                  <article className="receive-address-card">
+                    <h2>Stellar public key (G...)</h2>
+                    <p>
+                      Share this for a classic Stellar account transfer. This balance is separate
+                      from your FamPay smart-account balance.
+                    </p>
+                    <code className="receive-address-value">{signerAddress}</code>
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      onClick={() => void handleCopyReceiveAddress(signerAddress, 'Stellar public key')}
+                    >
+                      Copy Stellar public key
+                    </button>
+                  </article>
+                ) : (
+                  <p className="error-note" role="alert">
+                    Your Stellar public key is unavailable. Sign in again with your recovery key to load it.
+                  </p>
+                )}
+              </div>
               {receiveMessage && <p className="success-note" role="status">{receiveMessage}</p>}
               <p className="recovery-note">
-                This is a Stellar Testnet address. After a sender confirms the payment, refresh the
-                wallet balance on Home.
+                These are public receive addresses. Never share your recovery secret, which starts
+                with S. Refresh the wallet balance on Home after a payment to your smart account.
               </p>
             </section>
           </section>

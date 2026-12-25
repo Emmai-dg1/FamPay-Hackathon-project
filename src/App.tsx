@@ -28,6 +28,34 @@ interface RecoveryDetails {
   transactionHash?: string
 }
 
+type WelcomePage = 'home' | 'how-it-works' | 'features'
+
+function readWelcomePage(): WelcomePage {
+  const page = window.location.hash.slice(2)
+  return page === 'how-it-works' || page === 'features' ? page : 'home'
+}
+
+const WELCOME_SLIDES = [
+  {
+    title: 'One wallet, two ways to receive.',
+    description: 'Choose a smart account or a public Stellar address.',
+    icon: '↓',
+    label: 'Receive with confidence',
+  },
+  {
+    title: 'Send Testnet XLM with clarity.',
+    description: 'Know which address and balance your transfer reaches.',
+    icon: '↗',
+    label: 'Simple transfers',
+  },
+  {
+    title: 'Your recovery key stays yours.',
+    description: 'Sign in securely without FamPay storing your key.',
+    icon: '⌑',
+    label: 'Your keys, your control',
+  },
+]
+
 function App() {
   const [theme, setTheme] = useState<ThemePreference>(readThemePreference)
   const [accountName, setAccountName] = useState('')
@@ -38,6 +66,8 @@ function App() {
   const [recoveryKeySaved, setRecoveryKeySaved] = useState(false)
   const [recoveryKeyCopied, setRecoveryKeyCopied] = useState(false)
   const [showWelcome, setShowWelcome] = useState(true)
+  const [welcomePage, setWelcomePage] = useState<WelcomePage>(readWelcomePage)
+  const [activeWelcomeSlide, setActiveWelcomeSlide] = useState(0)
   const [showLogin, setShowLogin] = useState(false)
   const [loginRecoveryKey, setLoginRecoveryKey] = useState('')
   const [loginRecoveryDetails, setLoginRecoveryDetails] = useState<RecoveryDetails | null>(null)
@@ -51,6 +81,31 @@ function App() {
       console.error('Unable to save the FamPay theme preference.', error)
     }
   }, [theme])
+
+  useEffect(() => {
+    if (!showWelcome || welcomePage !== 'home' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return
+    }
+    const interval = window.setInterval(() => {
+      setActiveWelcomeSlide((current) => (current + 1) % WELCOME_SLIDES.length)
+    }, 6500)
+    return () => window.clearInterval(interval)
+  }, [showWelcome, welcomePage])
+
+  useEffect(() => {
+    const restoreWelcomePage = () => setWelcomePage(readWelcomePage())
+    window.addEventListener('popstate', restoreWelcomePage)
+    return () => window.removeEventListener('popstate', restoreWelcomePage)
+  }, [])
+
+  function navigateWelcome(nextPage: WelcomePage) {
+    const nextHash = nextPage === 'home' ? '' : `#/${nextPage}`
+    if (window.location.hash !== nextHash) {
+      window.history.pushState({ welcomePage: nextPage }, '', `${window.location.pathname}${window.location.search}${nextHash}`)
+    }
+    setWelcomePage(nextPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   function handlePrepareEd25519Account(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -191,9 +246,12 @@ function App() {
     setLoginRecoveryDetails(null)
     setRecoveryDetailsFileName('')
     setShowWelcome(true)
+    navigateWelcome('home')
     setShowLogin(false)
     setErrorMessage(null)
   }
+
+  const currentWelcomeSlide = WELCOME_SLIDES[activeWelcomeSlide] ?? WELCOME_SLIDES[0]
 
   if (activeWallet) {
     return (
@@ -209,18 +267,37 @@ function App() {
   if (showWelcome) {
     return (
       <main className="welcome-page">
-        <section className="welcome-card" aria-labelledby="welcome-title">
+        <div className="welcome-background-show" aria-hidden="true">
+          <span className="welcome-background-slide welcome-background-one" />
+          <span className="welcome-background-slide welcome-background-two" />
+          <span className="welcome-background-slide welcome-background-three" />
+        </div>
+        <div className="welcome-background-wordmark" aria-hidden="true">FamPay</div>
+        <section className="welcome-card" aria-label="FamPay welcome and information">
           <header className="welcome-header">
             <div className="brand" aria-label="FamPay">
               <span className="brand-mark" aria-hidden="true">f</span>
               <span>FamPay</span>
             </div>
             <nav className="welcome-nav" aria-label="Welcome page navigation">
-              <a href="#how-it-works">How it works</a>
-              <a href="#features">Features</a>
+              <button
+                type="button"
+                aria-current={welcomePage === 'how-it-works' ? 'page' : undefined}
+                onClick={() => navigateWelcome('how-it-works')}
+              >
+                How it works
+              </button>
+              <button
+                type="button"
+                aria-current={welcomePage === 'features' ? 'page' : undefined}
+                onClick={() => navigateWelcome('features')}
+              >
+                Features
+              </button>
               <button
                 type="button"
                 onClick={() => {
+                  navigateWelcome('home')
                   setShowLogin(true)
                   setShowWelcome(false)
                   setErrorMessage(null)
@@ -235,118 +312,185 @@ function App() {
             </span>
           </header>
 
-          <div className="welcome-content">
-            <div className="welcome-copy">
-              <p className="eyebrow">A family wallet on Stellar</p>
-              <h1 id="welcome-title">Welcome to FamPay</h1>
-              <p className="welcome-description">
-                Create or access your smart account on Stellar Testnet with a recovery key
-                that stays with you.
-              </p>
-              <div className="welcome-actions">
+          {welcomePage === 'home' && (
+            <div className="welcome-content">
+              <div className="welcome-copy">
+                <p className="eyebrow">A family wallet on Stellar</p>
+                <h1 id="welcome-title">Money feels better together.</h1>
+                <p className="welcome-description">
+                  A clearer way for families to explore sending and receiving XLM on Stellar Testnet.
+                  Your recovery key stays with you.
+                </p>
+                <div className="welcome-actions">
+                  <button
+                    className="button button-primary"
+                    type="button"
+                    onClick={() => {
+                      navigateWelcome('home')
+                      setShowLogin(false)
+                      setShowWelcome(false)
+                      setErrorMessage(null)
+                    }}
+                  >
+                    Create a Testnet wallet
+                  </button>
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => {
+                      navigateWelcome('home')
+                      setShowLogin(true)
+                      setShowWelcome(false)
+                      setErrorMessage(null)
+                    }}
+                  >
+                    I already have a wallet
+                  </button>
+                </div>
+                <p className="welcome-disclaimer">
+                  Stellar Testnet · no real-money transfers
+                </p>
+              </div>
+
+              <div
+                className={`welcome-art welcome-art-slide-${activeWelcomeSlide}`}
+                role="region"
+                aria-label="FamPay highlights"
+                aria-roledescription="carousel"
+              >
+                <span className="welcome-art-watermark" aria-hidden="true">FamPay</span>
+                <img className="welcome-hero-image" src={heroImage} alt="" />
+                <div className="welcome-slide-card" aria-live="polite">
+                  <span className="welcome-slide-icon" aria-hidden="true">{currentWelcomeSlide.icon}</span>
+                  <div>
+                    <strong>{currentWelcomeSlide.label}</strong>
+                    <p>{currentWelcomeSlide.title}</p>
+                    <small>{currentWelcomeSlide.description}</small>
+                  </div>
+                </div>
+                <div className="welcome-art-caption">
+                  <span className="network-dot" aria-hidden="true" />
+                  Your wallet, on Stellar Testnet
+                </div>
+                <div className="welcome-carousel-controls" role="group" aria-label="Welcome slides">
+                  <button
+                    type="button"
+                    aria-label="Previous welcome slide"
+                    onClick={() => setActiveWelcomeSlide(
+                      (activeWelcomeSlide + WELCOME_SLIDES.length - 1) % WELCOME_SLIDES.length,
+                    )}
+                  >
+                    ←
+                  </button>
+                  {WELCOME_SLIDES.map((slide, index) => (
+                    <button
+                      key={slide.label}
+                      type="button"
+                      className="welcome-carousel-dot"
+                      aria-label={`Show welcome slide ${index + 1}`}
+                      aria-current={index === activeWelcomeSlide ? 'true' : undefined}
+                      onClick={() => setActiveWelcomeSlide(index)}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    aria-label="Next welcome slide"
+                    onClick={() => setActiveWelcomeSlide(
+                      (activeWelcomeSlide + 1) % WELCOME_SLIDES.length,
+                    )}
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {welcomePage === 'how-it-works' && (
+            <div className="welcome-info-page">
+              <button className="welcome-page-back" type="button" onClick={() => navigateWelcome('home')}>
+                ← Back to welcome
+              </button>
+              <div className="welcome-section-heading">
+                <p className="eyebrow">Simple by design</p>
+                <h1>How FamPay works</h1>
+                <p>Create an account, keep your key safe, then explore your wallet on Testnet.</p>
+              </div>
+              <div className="welcome-steps">
+                <article className="welcome-step">
+                  <span className="welcome-step-number" aria-hidden="true">01</span>
+                  <div className="welcome-step-illustration" aria-hidden="true">✳</div>
+                  <h2>Create your wallet</h2>
+                  <p>FamPay creates an Ed25519 recovery key in your browser and deploys a Stellar smart account.</p>
+                </article>
+                <article className="welcome-step">
+                  <span className="welcome-step-number" aria-hidden="true">02</span>
+                  <div className="welcome-step-illustration" aria-hidden="true">⌑</div>
+                  <h2>Save your recovery details</h2>
+                  <p>Keep your key private. Use it to log in again; FamPay never sends or stores the key.</p>
+                </article>
+                <article className="welcome-step">
+                  <span className="welcome-step-number" aria-hidden="true">03</span>
+                  <div className="welcome-step-illustration" aria-hidden="true">↗</div>
+                  <h2>Explore Testnet XLM</h2>
+                  <p>Check your smart-account and public-key balances, share an address, and send XLM.</p>
+                </article>
+              </div>
+              <div className="welcome-subpage-actions">
                 <button
                   className="button button-primary"
                   type="button"
                   onClick={() => {
                     setShowLogin(false)
+                    navigateWelcome('home')
                     setShowWelcome(false)
-                    setErrorMessage(null)
                   }}
                 >
                   Create a Testnet wallet
                 </button>
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  onClick={() => {
-                    setShowLogin(true)
-                    setShowWelcome(false)
-                    setErrorMessage(null)
-                  }}
-                >
-                  I already have a wallet
-                </button>
               </div>
-              <p className="welcome-disclaimer">
-                Stellar Testnet · no real-money transfers
-              </p>
             </div>
+          )}
 
-            <div className="welcome-art">
-              <img
-                className="welcome-hero-image"
-                src={heroImage}
-                alt="Layered illustration representing a FamPay smart wallet"
-              />
-              <div className="welcome-art-caption">
-                <span className="network-dot" aria-hidden="true" />
-                Your wallet, on Stellar Testnet
+          {welcomePage === 'features' && (
+            <div className="welcome-info-page">
+              <button className="welcome-page-back" type="button" onClick={() => navigateWelcome('home')}>
+                ← Back to welcome
+              </button>
+              <div className="welcome-section-heading">
+                <p className="eyebrow">Built for family wallets</p>
+                <h1>Features that keep it clear.</h1>
+                <p>Wallet essentials for exploring Stellar Testnet with the people close to you.</p>
+              </div>
+              <div className="welcome-feature-grid">
+                <article className="welcome-feature">
+                  <span aria-hidden="true">◎</span>
+                  <h2>Two balances, together</h2>
+                  <p>See XLM held by your smart account and your public Stellar account separately.</p>
+                </article>
+                <article className="welcome-feature">
+                  <span aria-hidden="true">⇄</span>
+                  <h2>Send and receive</h2>
+                  <p>Send to a public key or smart account, and share the address that fits.</p>
+                </article>
+                <article className="welcome-feature">
+                  <span aria-hidden="true">♡</span>
+                  <h2>Family circle</h2>
+                  <p>Find FamPay profiles, send requests, and review incoming requests in your dashboard.</p>
+                </article>
+              </div>
+              <div className="welcome-safety-note">
+                <strong>Testnet only</strong>
+                <span>
+                  XLM here has no real-world value. Spending limits and Mainnet wallet support are not available.
+                </span>
               </div>
             </div>
-          </div>
+          )}
 
           <footer className="welcome-footer">
             Your recovery key is yours. FamPay never stores it.
           </footer>
-        </section>
-
-        <section className="welcome-section" id="how-it-works" aria-labelledby="how-title">
-          <div className="welcome-section-heading">
-            <p className="eyebrow">Simple by design</p>
-            <h2 id="how-title">How FamPay works</h2>
-            <p>Get a Testnet smart account, keep your key safe, and explore wallet basics.</p>
-          </div>
-          <div className="welcome-steps">
-            <article className="welcome-step">
-              <span className="welcome-step-number" aria-hidden="true">01</span>
-              <div className="welcome-step-illustration" aria-hidden="true">✳</div>
-              <h3>Create your wallet</h3>
-              <p>FamPay creates an Ed25519 recovery key in your browser and deploys a Stellar smart account.</p>
-            </article>
-            <article className="welcome-step">
-              <span className="welcome-step-number" aria-hidden="true">02</span>
-              <div className="welcome-step-illustration" aria-hidden="true">⌑</div>
-              <h3>Save your recovery details</h3>
-              <p>Keep your key private. Use it to log in again; FamPay never sends or stores the key.</p>
-            </article>
-            <article className="welcome-step">
-              <span className="welcome-step-number" aria-hidden="true">03</span>
-              <div className="welcome-step-illustration" aria-hidden="true">↗</div>
-              <h3>Explore Testnet XLM</h3>
-              <p>Check your live balance, share your receive address, and send Testnet XLM.</p>
-            </article>
-          </div>
-        </section>
-
-        <section className="welcome-section welcome-features" id="features" aria-labelledby="features-title">
-          <div className="welcome-section-heading">
-            <p className="eyebrow">Built for family wallets</p>
-            <h2 id="features-title">The essentials in one place</h2>
-          </div>
-          <div className="welcome-feature-grid">
-            <article className="welcome-feature">
-              <span aria-hidden="true">◎</span>
-              <h3>Smart account</h3>
-              <p>View your Stellar account and its live Testnet XLM balance.</p>
-            </article>
-            <article className="welcome-feature">
-              <span aria-hidden="true">⇄</span>
-              <h3>Send and receive</h3>
-              <p>Use separate screens to send XLM or share your account address.</p>
-            </article>
-            <article className="welcome-feature">
-              <span aria-hidden="true">♡</span>
-              <h3>Family profiles</h3>
-              <p>Set up your profile and manage family requests when backend services are configured.</p>
-            </article>
-          </div>
-          <div className="welcome-safety-note">
-            <strong>Testnet only</strong>
-            <span>
-              XLM here has no real-world value. Daily spending limits and Mainnet wallet support
-              are not available.
-            </span>
-          </div>
         </section>
 
         <footer className="welcome-page-footer">
@@ -365,6 +509,7 @@ function App() {
             type="button"
             onClick={() => {
               setShowWelcome(true)
+              navigateWelcome('home')
               setErrorMessage(null)
             }}
           >

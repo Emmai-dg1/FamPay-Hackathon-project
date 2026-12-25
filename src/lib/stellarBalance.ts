@@ -5,7 +5,7 @@ const TESTNET_RPC_URL = 'https://soroban-testnet.stellar.org'
 const STROOPS_PER_XLM = 10_000_000n
 
 export async function fetchTestnetXlmBalance(
-  walletId: string,
+  accountAddress: string,
   sourceAddress: string,
 ): Promise<string> {
   const nativeToken = await ContractClient.from({
@@ -15,7 +15,7 @@ export async function fetchTestnetXlmBalance(
     publicKey: sourceAddress,
   })
   const transaction = await ContractClient.invoke<bigint>(nativeToken, 'balance', {
-    id: Address.fromString(walletId),
+    id: Address.fromString(accountAddress),
   })
   return formatXlmBalance(transaction.result)
 }

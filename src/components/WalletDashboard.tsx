@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import heroImage from '../assets/hero.png'
 import {
   authenticateProfileSession,
   createFamilyRequest,
@@ -35,6 +36,18 @@ interface ActiveWallet {
 
 type DashboardView = 'home' | 'activity' | 'profile' | 'payments' | 'send' | 'receive'
 
+interface WalletBalances {
+  smartAccount: string | null
+  stellarAccount: string | null
+}
+
+interface DashboardSlide {
+  eyebrow: string
+  title: string
+  description: string
+  icon: string
+}
+
 interface WalletDashboardProps {
   wallet: ActiveWallet
   theme: ThemePreference
@@ -44,6 +57,27 @@ interface WalletDashboardProps {
 
 const EMPTY_PROFILE: Profile = { displayName: '', phone: '', email: '' }
 const EMPTY_FAMILY_DATA: FamilyData = { incoming: [], outgoing: [], family: [] }
+const EMPTY_BALANCES: WalletBalances = { smartAccount: null, stellarAccount: null }
+const DASHBOARD_SLIDES: DashboardSlide[] = [
+  {
+    eyebrow: 'Made for your family',
+    title: 'A wallet that keeps things clear.',
+    description: 'See your smart-account and Stellar balances together, in one place.',
+    icon: '◈',
+  },
+  {
+    eyebrow: 'Send and receive',
+    title: 'Your money, moving simply.',
+    description: 'Choose a smart account or public key and always know where XLM arrives.',
+    icon: '↗',
+  },
+  {
+    eyebrow: 'Your keys stay yours',
+    title: 'Built around your control.',
+    description: 'Sign in with your recovery key. FamPay never stores or sends it.',
+    icon: '⌑',
+  },
+]
 const TRANSFER_RELAY_URL = import.meta.env.DEV
   ? 'https://fam-pay-hackathon-project.vercel.app/api/transfer'
   : '/api/transfer'
@@ -60,12 +94,13 @@ export function WalletDashboard({
   })
   const [view, setView] = useState<DashboardView>('home')
   const [viewHistory, setViewHistory] = useState<DashboardView[]>([])
+  const [activeDashboardSlide, setActiveDashboardSlide] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileReady, setProfileReady] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [profileMessage, setProfileMessage] = useState<string | null>(null)
   const [profileSaving, setProfileSaving] = useState(false)
-  const [balance, setBalance] = useState<string | null>(null)
+  const [balance, setBalance] = useState<WalletBalances>(EMPTY_BALANCES)
   const [balanceLoading, setBalanceLoading] = useState(true)
   const [balanceError, setBalanceError] = useState<string | null>(null)
   const [familyData, setFamilyData] = useState<FamilyData>(EMPTY_FAMILY_DATA)
@@ -91,34 +126,52 @@ export function WalletDashboard({
   const [fundingError, setFundingError] = useState(wallet.fundingError ?? null)
   const [fundingLoading, setFundingLoading] = useState(false)
 
-  const refreshBalance = useCallback(async () => {
+  const refreshBalance = useCallback(async (showLoading = true) => {
     if (!wallet.signerAddress) {
       setBalanceError('The signer address is unavailable. Log in again to check your balance.')
-      setBalanceLoading(false)
+      if (showLoading) setBalanceLoading(false)
       return
     }
 
-    setBalanceLoading(true)
+    if (showLoading) setBalanceLoading(true)
     setBalanceError(null)
     try {
-      setBalance(await fetchTestnetXlmBalance(wallet.contractId, wallet.signerAddress))
-    } catch (error) {
-      setBalanceError(errorMessage(error, 'Could not load the Stellar Testnet XLM balance.'))
+      const [smartAccount, stellarAccount] = await Promise.allSettled([
+        fetchTestnetXlmBalance(wallet.contractId, wallet.signerAddress),
+        fetchTestnetXlmBalance(wallet.signerAddress, wallet.signerAddress),
+      ])
+      setBalance((current) => ({
+        smartAccount: smartAccount.status === 'fulfilled'
+          ? smartAccount.value
+          : current.smartAccount,
+        stellarAccount: stellarAccount.status === 'fulfilled'
+          ? stellarAccount.value
+          : current.stellarAccount,
+      }))
+      const errors = [
+        smartAccount.status === 'rejected'
+          ? `Smart-account balance: ${errorMessage(smartAccount.reason, 'unavailable')}`
+          : null,
+        stellarAccount.status === 'rejected'
+          ? `Stellar public-key balance: ${errorMessage(stellarAccount.reason, 'unavailable')}`
+          : null,
+      ].filter((message): message is string => message !== null)
+      setBalanceError(errors.length > 0 ? errors.join(' ') : null)
     } finally {
-      setBalanceLoading(false)
+      if (showLoading) setBalanceLoading(false)
     }
   }, [wallet.contractId, wallet.signerAddress])
 
-  const refreshFamilyData = useCallback(async () => {
+  const refreshFamilyData = useCallback(async (showLoading = true) => {
     if (!profileReady) return
-    setFamilyLoading(true)
+    if (showLoading) setFamilyLoading(true)
     try {
       setFamilyData(await getFamilyData())
       setFamilyError(null)
     } catch (error) {
       setFamilyError(errorMessage(error, 'Could not load family requests.'))
     } finally {
-      setFamilyLoading(false)
+      if (showLoading) setFamilyLoading(false)
     }
   }, [profileReady])
 
@@ -170,14 +223,51 @@ export function WalletDashboard({
   ])
 
   useEffect(() => {
-    void Promise.resolve().then(refreshBalance)
+    void Promise.resolve().then(() => refreshBalance())
   }, [refreshBalance])
+
+  useEffect(() => {
+    const refreshVisibleBalances = () => {
+      if (document.visibilityState === 'visible') void refreshBalance(false)
+    }
+    const interval = window.setInterval(refreshVisibleBalances, 20_000)
+    window.addEventListener('focus', refreshVisibleBalances)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refreshVisibleBalances)
+    }
+  }, [refreshBalance])
+
+  useEffect(() => {
+    if (view !== 'home' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const interval = window.setInterval(() => {
+      setActiveDashboardSlide((current) => (current + 1) % DASHBOARD_SLIDES.length)
+    }, 6500)
+    return () => window.clearInterval(interval)
+  }, [view])
+
+  useEffect(() => {
+    if (!profileReady) return
+    const refreshVisibleFamilyData = () => {
+      if (document.visibilityState === 'visible') void refreshFamilyData(false)
+    }
+    const interval = window.setInterval(refreshVisibleFamilyData, 8_000)
+    window.addEventListener('focus', refreshVisibleFamilyData)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refreshVisibleFamilyData)
+    }
+  }, [profileReady, refreshFamilyData])
 
   const displayName = profile.displayName.trim() || wallet.displayName?.trim() || ''
   const firstName = displayName.split(/\s+/)[0] || 'there'
   const avatarLetter = displayName.charAt(0).toUpperCase() || 'F'
   const signerAddress = wallet.signerAddress
   const accountUrl = `https://stellar.expert/explorer/testnet/contract/${wallet.contractId}`
+  const stellarAccountUrl = signerAddress
+    ? `https://stellar.expert/explorer/testnet/account/${signerAddress}`
+    : null
+  const incomingFamilyCount = familyData.incoming.length
 
   function navigateTo(nextView: DashboardView) {
     if (nextView === view) return
@@ -389,7 +479,12 @@ export function WalletDashboard({
                   Activity
                 </button>
                 <button type="button" role="menuitem" onClick={() => navigateTo('profile')}>
-                  Profile setup
+                  <span>Profile and family</span>
+                  {incomingFamilyCount > 0 && (
+                    <span className="family-menu-count" aria-label={`${incomingFamilyCount} incoming requests`}>
+                      {incomingFamilyCount}
+                    </span>
+                  )}
                 </button>
                 <button type="button" role="menuitem" onClick={() => navigateTo('payments')}>
                   Payments
@@ -421,36 +516,58 @@ export function WalletDashboard({
               <p className="bank-subtitle">Here’s your FamPay wallet at a glance.</p>
             </section>
 
-            <section className="balance-card" aria-labelledby="balance-title">
-              <div className="balance-card-top">
-                <span className="balance-card-label">Available balance</span>
-                <span className="balance-card-network">TESTNET</span>
+            <section
+              className={`dashboard-carousel dashboard-slide-${activeDashboardSlide}`}
+              aria-label="FamPay highlights"
+              aria-roledescription="carousel"
+            >
+              <div className="dashboard-carousel-backdrop" aria-hidden="true">
+                <span className="dashboard-backdrop-slide backdrop-one" />
+                <span className="dashboard-backdrop-slide backdrop-two" />
+                <span className="dashboard-backdrop-slide backdrop-three" />
               </div>
-              <div className="balance-card-main">
-                <p id="balance-title">Stellar XLM</p>
-                <h2>
-                  {balanceLoading ? 'Loading…' : balance === null ? '—' : balance}
-                  {!balanceLoading && balance !== null && <span className="balance-currency"> XLM</span>}
-                </h2>
-                {balanceError ? (
-                  <span className="balance-error" role="status">{balanceError}</span>
-                ) : (
-                  <span>Live balance from Stellar Testnet</span>
-                )}
+              <span className="dashboard-carousel-watermark" aria-hidden="true">FamPay</span>
+              <div className="dashboard-carousel-copy" aria-live="polite">
+                <p className="dashboard-carousel-eyebrow">{DASHBOARD_SLIDES[activeDashboardSlide]?.eyebrow}</p>
+                <h2>{DASHBOARD_SLIDES[activeDashboardSlide]?.title}</h2>
+                <p>{DASHBOARD_SLIDES[activeDashboardSlide]?.description}</p>
               </div>
-              <div className="balance-card-bottom">
-                <code>{wallet.contractId}</code>
+              <div className="dashboard-carousel-art" aria-hidden="true">
+                <img src={heroImage} alt="" />
+                <span className="dashboard-carousel-icon">
+                  {DASHBOARD_SLIDES[activeDashboardSlide]?.icon}
+                </span>
+              </div>
+              <div className="dashboard-carousel-controls" role="group" aria-label="Highlight slides">
                 <button
-                  className="balance-refresh"
                   type="button"
-                  onClick={() => void refreshBalance()}
-                  disabled={balanceLoading}
+                  aria-label="Previous highlight"
+                  onClick={() => setActiveDashboardSlide(
+                    (activeDashboardSlide + DASHBOARD_SLIDES.length - 1) % DASHBOARD_SLIDES.length,
+                  )}
                 >
-                  Refresh
+                  ←
+                </button>
+                {DASHBOARD_SLIDES.map((slide, index) => (
+                  <button
+                    key={slide.eyebrow}
+                    type="button"
+                    className="dashboard-carousel-dot"
+                    aria-label={`Show highlight ${index + 1}`}
+                    aria-current={index === activeDashboardSlide ? 'true' : undefined}
+                    onClick={() => setActiveDashboardSlide(index)}
+                  />
+                ))}
+                <button
+                  type="button"
+                  aria-label="Next highlight"
+                  onClick={() => setActiveDashboardSlide(
+                    (activeDashboardSlide + 1) % DASHBOARD_SLIDES.length,
+                  )}
+                >
+                  →
                 </button>
               </div>
-              <span className="balance-card-orbit orbit-one" aria-hidden="true" />
-              <span className="balance-card-orbit orbit-two" aria-hidden="true" />
             </section>
 
             <section className="bank-panel quick-panel" aria-labelledby="quick-actions-title">
@@ -479,36 +596,92 @@ export function WalletDashboard({
                   <strong>Receive</strong>
                   <small>Share your address</small>
                 </button>
-                <button className="quick-action" type="button" onClick={() => navigateTo('profile')}>
-                  <span className="quick-action-icon" aria-hidden="true">+</span>
-                  <strong>Family</strong>
-                  <small>Manage circle</small>
-                </button>
               </div>
             </section>
 
-            <section className="bank-panel account-panel" aria-labelledby="account-title">
+            <section className="bank-panel account-overview" aria-labelledby="account-title">
               <div className="bank-panel-heading">
                 <div>
-                  <p className="bank-kicker">Account details</p>
-                  <h2 id="account-title">Smart account</h2>
+                  <p className="bank-kicker">Balances and account</p>
+                  <h2 id="account-title">Your FamPay wallet</h2>
                 </div>
                 <span className="account-status">Connected</span>
               </div>
+              <div className="account-balance-grid">
+                <article className="account-balance-tile smart-balance-tile">
+                  <span>FamPay smart account · C...</span>
+                  <strong>
+                    {balanceLoading && balance.smartAccount === null
+                      ? 'Loading…'
+                      : balance.smartAccount ?? '—'}
+                    <small> XLM</small>
+                  </strong>
+                  <p>Send here to receive XLM in your FamPay balance.</p>
+                </article>
+                {signerAddress && (
+                  <article className="account-balance-tile stellar-balance-tile">
+                    <span>Stellar public account · G...</span>
+                    <strong>
+                      {balanceLoading && balance.stellarAccount === null
+                        ? 'Loading…'
+                        : balance.stellarAccount ?? '—'}
+                      <small> XLM</small>
+                    </strong>
+                    <p>Transfers to your public key appear in this balance.</p>
+                  </article>
+                )}
+              </div>
+              {balanceError && <p className="account-balance-error" role="status">{balanceError}</p>}
               <dl className="account-facts">
                 <div>
                   <dt>Sign-in method</dt>
                   <dd>{wallet.authMethod}</dd>
                 </div>
                 <div>
-                  <dt>Account address</dt>
+                  <dt>Smart-account address</dt>
                   <dd><code>{wallet.contractId}</code></dd>
                 </div>
+                {signerAddress && (
+                  <div>
+                    <dt>Stellar public key</dt>
+                    <dd><code>{signerAddress}</code></dd>
+                  </div>
+                )}
               </dl>
-              <a className="account-explorer-link" href={accountUrl} target="_blank" rel="noreferrer">
-                View account on StellarExpert <span aria-hidden="true">↗</span>
-              </a>
+              <div className="account-overview-actions">
+                <button
+                  className="account-overview-refresh"
+                  type="button"
+                  onClick={() => void refreshBalance()}
+                  disabled={balanceLoading}
+                >
+                  {balanceLoading ? 'Refreshing…' : 'Refresh balances'}
+                </button>
+                <a className="account-explorer-link" href={accountUrl} target="_blank" rel="noreferrer">
+                  View smart account <span aria-hidden="true">↗</span>
+                </a>
+                {stellarAccountUrl && (
+                  <a className="account-explorer-link" href={stellarAccountUrl} target="_blank" rel="noreferrer">
+                    View Stellar account <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
             </section>
+
+            {incomingFamilyCount > 0 && (
+              <button
+                className="family-incoming-banner"
+                type="button"
+                onClick={() => navigateTo('profile')}
+              >
+                <span className="family-incoming-count">{incomingFamilyCount}</span>
+                <span>
+                  <strong>{incomingFamilyCount === 1 ? 'A family request is waiting' : `${incomingFamilyCount} family requests are waiting`}</strong>
+                  <small>Open your profile to review and respond.</small>
+                </span>
+                <span className="family-incoming-arrow" aria-hidden="true">→</span>
+              </button>
+            )}
 
             {wallet.action === 'created' && (
               <section className="funding-banner" aria-live="polite">
@@ -658,13 +831,6 @@ export function WalletDashboard({
                 onChange={(event) => setProfile({ ...profile, email: event.target.value })}
                 disabled={!profileReady || profileSaving}
               />
-              <div className="bvn-notice">
-                <div>
-                  <strong>BVN verification</strong>
-                  <p>Unavailable until a secure verification provider is selected. FamPay does not collect your BVN.</p>
-                </div>
-                <span>Not available</span>
-              </div>
               {profileMessage && <p className="success-note" role="status">{profileMessage}</p>}
               <button
                 className="button button-primary"
@@ -939,7 +1105,7 @@ export function WalletDashboard({
               <p className="recovery-note">
                 {sendRecipientType === 'smart-account-address'
                   ? 'Sends to the recipient’s FamPay smart account and appears in their FamPay balance.'
-                  : 'Sends to the recipient’s classic Stellar account, separate from their FamPay balance. Ask for their public key only, never their secret key.'}
+                  : 'Sends to the recipient’s classic Stellar account and appears in their separate Stellar public-key balance. Ask for their public key only, never their secret key.'}
               </p>
               <label htmlFor="send-amount">Amount (XLM)</label>
               <input
@@ -983,7 +1149,7 @@ export function WalletDashboard({
               <p className="bank-kicker">Stellar Testnet</p>
               <h1 id="receive-title">Receive XLM</h1>
               <p className="bank-subtitle">
-                Share this smart-account address with the person sending you Testnet XLM.
+                Share either address below. FamPay shows each balance separately.
               </p>
             </div>
             <section className="bank-panel receive-panel" aria-labelledby="receive-address-title">
@@ -1004,8 +1170,8 @@ export function WalletDashboard({
                   <article className="receive-address-card">
                     <h2>Stellar public key (G...)</h2>
                     <p>
-                      Share this for a classic Stellar account transfer. This balance is separate
-                      from your FamPay smart-account balance.
+                        Share this for a classic Stellar account transfer. Its XLM balance is shown
+                        separately from your FamPay smart-account balance on Home.
                     </p>
                     <code className="receive-address-value">{signerAddress}</code>
                     <button
@@ -1025,7 +1191,7 @@ export function WalletDashboard({
               {receiveMessage && <p className="success-note" role="status">{receiveMessage}</p>}
               <p className="recovery-note">
                 These are public receive addresses. Never share your recovery secret, which starts
-                with S. Refresh the wallet balance on Home after a payment to your smart account.
+                with S. Home refreshes both balances automatically and also has a manual refresh button.
               </p>
             </section>
           </section>

@@ -40,9 +40,22 @@ Requirements: Node.js 22.18 or newer and npm.
 | Variable | Purpose | Secret? |
 | --- | --- | --- |
 | `CHANNELS_API_KEY` | Server-side OpenZeppelin Channels Testnet key | **Yes** |
+| `DEPLOYER_SECRET` | Dedicated Stellar Testnet fee payer used only by `/api/transfer` | **Yes** |
 | `DATABASE_URL` | Neon Postgres connection string used by the API | **Yes** |
 | `SESSION_SECRET` | HMAC key for signed, HttpOnly profile sessions (at least 32 characters) | **Yes** |
 | `PROFILE_ENCRYPTION_KEY` | 32-byte hex key for encrypting saved phone and email values (64 hex characters) | **Yes** |
+
+#### Testnet transfer fee payer
+
+The `/api/transfer` function reads `DEPLOYER_SECRET` server-side and uses that dedicated Stellar Testnet account to pay transaction fees. Generate a separate keypair locally:
+
+```sh
+node -e "import('@stellar/stellar-sdk').then(({Keypair})=>{const key=Keypair.random();console.log('Secret key:',key.secret());console.log('Public address:',key.publicKey())})"
+```
+
+Fund its `G...` public address with Testnet XLM, then add its `S...` secret as a server-only Vercel environment variable for **Production** and **Preview**. Do not reuse a user's recovery key, add a `VITE_` prefix, commit the secret, or paste it into chat. Redeploy after changing it. The browser submits only the user's signed transfer authorization to the API; the deployer secret never enters frontend code.
+
+The Vite development frontend sends transfer requests to the deployed Testnet API, since `npm run dev` does not run Vercel functions. Ensure `DEPLOYER_SECRET` is configured on that deployment before testing local transfers.
 
 #### Neon database setup
 

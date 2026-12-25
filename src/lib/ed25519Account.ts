@@ -14,7 +14,11 @@ const INITIAL_SMART_ACCOUNT_FUNDING_STROOPS = 100n * 10_000_000n
 
 export type TestnetRecipientType = 'stellar-public-key' | 'smart-account-address'
 
-export function createEd25519TransferKit(secretKey: string, contractId: string): SmartAccountKit {
+export function createEd25519TransferKit(
+  secretKey: string,
+  contractId: string,
+  relayerUrl = '/api/transfer',
+): SmartAccountKit {
   const keypair = parseRecoveryKey(secretKey)
   const kit = new SmartAccountKit({
     rpcUrl: TESTNET_RPC_URL,
@@ -22,7 +26,7 @@ export function createEd25519TransferKit(secretKey: string, contractId: string):
     accountWasmHash: ACCOUNT_WASM_HASH,
     webauthnVerifierAddress: WEBAUTHN_VERIFIER_ADDRESS,
     ed25519VerifierAddress: ED25519_VERIFIER_ADDRESS,
-    deployerSecret: secretKey,
+    relayerUrl,
   })
 
   Object.defineProperties(kit, {
@@ -184,6 +188,7 @@ export async function sendTestnetXlm(
   recipientAddress: string,
   amount: number,
   recipientType?: TestnetRecipientType,
+  relayerUrl?: string,
 ): Promise<{ transactionHash: string }> {
   if (!StrKey.isValidContract(contractId)) {
     throw new Error('The smart-account address is invalid.')
@@ -202,7 +207,7 @@ export async function sendTestnetXlm(
     throw new Error('Enter an amount greater than zero.')
   }
 
-  const kit = createEd25519TransferKit(secretKey, contractId)
+  const kit = createEd25519TransferKit(secretKey, contractId, relayerUrl)
   const signers = await kit.multiSigners.getAvailableSigners()
   const selectedSigners = kit.multiSigners.buildSelectedSigners(
     signers,

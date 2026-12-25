@@ -85,14 +85,15 @@ test('derives a stable smart-account address from a recovery key', () => {
   assert.equal(StrKey.isValidContract(address), true)
 })
 
-test('initializes the transfer kit with its wallet client and recovery signer', () => {
+test('initializes the transfer kit with its relayer and recovery signer', () => {
   const secretKey = generateEd25519RecoveryKey()
   const contractId = deriveEd25519SmartAccountAddress(secretKey)
   const kit = createEd25519TransferKit(secretKey, contractId)
 
   assert.equal(kit.isConnected, true)
   assert.ok(kit.wallet)
-  assert.equal(kit.deployerPublicKey, Keypair.fromSecret(secretKey).publicKey())
+  assert.ok(kit.relayer)
+  assert.notEqual(kit.deployerPublicKey, Keypair.fromSecret(secretKey).publicKey())
   assert.equal(
     kit.externalSigners.canSignEd25519(Keypair.fromSecret(secretKey).rawPublicKey()),
     true,

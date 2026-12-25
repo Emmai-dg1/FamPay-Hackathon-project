@@ -44,6 +44,9 @@ interface WalletDashboardProps {
 
 const EMPTY_PROFILE: Profile = { displayName: '', phone: '', email: '' }
 const EMPTY_FAMILY_DATA: FamilyData = { incoming: [], outgoing: [], family: [] }
+const TRANSFER_RELAY_URL = import.meta.env.DEV
+  ? 'https://fam-pay-hackathon-project.vercel.app/api/transfer'
+  : '/api/transfer'
 
 export function WalletDashboard({
   wallet,
@@ -299,6 +302,7 @@ export function WalletDashboard({
         sendRecipient.trim(),
         amount,
         sendRecipientType,
+        TRANSFER_RELAY_URL,
       )
       setSendSuccess('Payment confirmed on Stellar Testnet.')
       setSendTransactionHash(result.transactionHash)

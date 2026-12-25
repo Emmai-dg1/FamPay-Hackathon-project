@@ -49,6 +49,28 @@ export function createTransferPayerKit(deployerSecret: string): SmartAccountKit 
   })
 }
 
+function logTransferRpcFailure(step: string, error: unknown): void {
+  console.error(`FamPay Testnet transfer failed while ${step}.`, {
+    name: error instanceof Error ? error.name : 'UnknownError',
+    message: error instanceof Error ? error.message : String(error),
+  })
+}
+
+export async function loadTransferPayerAccount(
+  rpc: Pick<RpcServer, 'getAccount'>,
+  publicKey: string,
+) {
+  try {
+    return await rpc.getAccount(publicKey)
+  } catch (error) {
+    logTransferRpcFailure('loading the fee-payer account', error)
+    throw new RequestError(
+      `The configured fee-payer account ${publicKey} could not be loaded from Stellar Testnet. Ensure this exact public address is funded on Testnet, then try again.`,
+      503,
+    )
+  }
+}
+
 function corsHeaders(allowedOrigin?: string): Headers {
   const headers = new Headers({
     'Cache-Control': 'no-store',
@@ -216,7 +238,7 @@ async function submitTransfer(payload: TransferPayload): Promise<{ hash: string;
   const payerKit = createTransferPayerKit(deployerSecret)
   const deployerKeypair = Keypair.fromSecret(deployerSecret)
   const rpc = new RpcServer(TESTNET_RPC_URL)
-  const sourceAccount = await rpc.getAccount(payerKit.deployerPublicKey)
+  const sourceAccount = await loadTransferPayerAccount(rpc, payerKit.deployerPublicKey)
   const transaction = new TransactionBuilder(sourceAccount, {
     fee: '100',
     networkPassphrase: Networks.TESTNET,
@@ -225,7 +247,16 @@ async function submitTransfer(payload: TransferPayload): Promise<{ hash: string;
     .setTimeout(30)
     .build()
 
-  const simulation = await rpc.simulateTransaction(transaction)
+  let simulation: Awaited<ReturnType<typeof rpc.simulateTransaction>>
+  try {
+    simulation = await rpc.simulateTransaction(transaction)
+  } catch (error) {
+    logTransferRpcFailure('simulating the transfer', error)
+    throw new RequestError(
+      'Stellar Testnet could not simulate this transfer. Check your connection and try again.',
+      503,
+    )
+  }
   if (!RpcApi.isSimulationSuccess(simulation)) {
     throw new RequestError('The transfer did not pass Stellar Testnet simulation.', 422)
   }
@@ -233,9 +264,27 @@ async function submitTransfer(payload: TransferPayload): Promise<{ hash: string;
     throw new RequestError('The estimated Testnet transfer fee exceeds the safety limit.', 422)
   }
 
-  const preparedTransaction = assembleTransaction(transaction, simulation).build()
+  let preparedTransaction
+  try {
+    preparedTransaction = assembleTransaction(transaction, simulation).build()
+  } catch (error) {
+    logTransferRpcFailure('preparing the transfer transaction', error)
+    throw new RequestError(
+      'The transfer could not be prepared for Stellar Testnet. Try again, and contact support if it persists.',
+      503,
+    )
+  }
   preparedTransaction.sign(deployerKeypair)
-  const submitted = await rpc.sendTransaction(preparedTransaction)
+  let submitted: Awaited<ReturnType<typeof rpc.sendTransaction>>
+  try {
+    submitted = await rpc.sendTransaction(preparedTransaction)
+  } catch (error) {
+    logTransferRpcFailure('submitting the transfer', error)
+    throw new RequestError(
+      'Stellar Testnet could not accept the transfer. Check the fee-payer balance and try again.',
+      503,
+    )
+  }
   if (submitted.status === 'ERROR') {
     throw new RequestError('Stellar RPC rejected the Testnet transfer.', 422)
   }

@@ -11,6 +11,7 @@ import {
 import {
   createTransferPayerKit,
   handleTransferRequest,
+  loadTransferPayerAccount,
   validateTransferPayload,
   type TransferPayload,
 } from './transfer.ts'
@@ -59,6 +60,23 @@ test('configures the transfer payer kit with the supplied dedicated key', () => 
   const kit = createTransferPayerKit(deployerSecret)
 
   assert.equal(kit.deployerPublicKey, Keypair.fromSecret(deployerSecret).publicKey())
+})
+
+test('explains when the configured fee-payer account cannot be loaded', async () => {
+  const publicKey = Keypair.random().publicKey()
+  await assert.rejects(
+    loadTransferPayerAccount(
+      { getAccount: async () => { throw new Error('Account not found') } },
+      publicKey,
+    ),
+    (error: unknown) => (
+      error instanceof Error &&
+      error.message.includes(publicKey) &&
+      error.message.includes('funded on Testnet') &&
+      'statusCode' in error &&
+      error.statusCode === 503
+    ),
+  )
 })
 
 test('accepts a signed native XLM smart-account transfer payload', () => {

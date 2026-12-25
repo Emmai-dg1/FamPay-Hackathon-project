@@ -92,6 +92,7 @@ test('initializes the transfer kit with its wallet client and recovery signer', 
 
   assert.equal(kit.isConnected, true)
   assert.ok(kit.wallet)
+  assert.equal(kit.deployerPublicKey, Keypair.fromSecret(secretKey).publicKey())
   assert.equal(
     kit.externalSigners.canSignEd25519(Keypair.fromSecret(secretKey).rawPublicKey()),
     true,

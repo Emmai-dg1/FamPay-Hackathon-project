@@ -22,6 +22,7 @@ export function createEd25519TransferKit(secretKey: string, contractId: string):
     accountWasmHash: ACCOUNT_WASM_HASH,
     webauthnVerifierAddress: WEBAUTHN_VERIFIER_ADDRESS,
     ed25519VerifierAddress: ED25519_VERIFIER_ADDRESS,
+    deployerSecret: secretKey,
   })
 
   Object.defineProperties(kit, {

@@ -1,7 +1,7 @@
 import { Address, Asset, Keypair, Networks, StrKey, hash, xdr } from '@stellar/stellar-sdk'
 import { Client as ContractClient } from '@stellar/stellar-sdk/contract'
 import { Server } from '@stellar/stellar-sdk/rpc'
-import { Client } from 'smart-account-kit-bindings'
+import { Client, Client as SmartAccountClient } from 'smart-account-kit-bindings'
 import type { Signer } from 'smart-account-kit-bindings'
 import { SmartAccountKit, createEd25519Signer } from 'smart-account-kit'
 
@@ -13,6 +13,37 @@ const WEBAUTHN_VERIFIER_ADDRESS = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7
 const INITIAL_SMART_ACCOUNT_FUNDING_STROOPS = 100n * 10_000_000n
 
 export type TestnetRecipientType = 'stellar-public-key' | 'smart-account-address'
+
+export function createEd25519TransferKit(secretKey: string, contractId: string): SmartAccountKit {
+  const keypair = parseRecoveryKey(secretKey)
+  const kit = new SmartAccountKit({
+    rpcUrl: TESTNET_RPC_URL,
+    networkPassphrase: Networks.TESTNET,
+    accountWasmHash: ACCOUNT_WASM_HASH,
+    webauthnVerifierAddress: WEBAUTHN_VERIFIER_ADDRESS,
+    ed25519VerifierAddress: ED25519_VERIFIER_ADDRESS,
+  })
+
+  Object.defineProperties(kit, {
+    _contractId: {
+      configurable: true,
+      writable: true,
+      value: contractId,
+    },
+    _credentialId: {
+      configurable: true,
+      writable: true,
+      value: keypair.publicKey(),
+    },
+  })
+  kit.wallet = new SmartAccountClient({
+    contractId,
+    networkPassphrase: Networks.TESTNET,
+    rpcUrl: TESTNET_RPC_URL,
+  })
+  kit.externalSigners.addEd25519FromSecret(secretKey)
+  return kit
+}
 
 export function generateEd25519RecoveryKey(): string {
   return Keypair.random().secret()
@@ -170,28 +201,7 @@ export async function sendTestnetXlm(
     throw new Error('Enter an amount greater than zero.')
   }
 
-  const keypair = parseRecoveryKey(secretKey)
-  const kit = new SmartAccountKit({
-    rpcUrl: TESTNET_RPC_URL,
-    networkPassphrase: Networks.TESTNET,
-    accountWasmHash: ACCOUNT_WASM_HASH,
-    webauthnVerifierAddress: WEBAUTHN_VERIFIER_ADDRESS,
-    ed25519VerifierAddress: ED25519_VERIFIER_ADDRESS,
-  })
-
-  Object.defineProperties(kit, {
-    _contractId: {
-      configurable: true,
-      writable: true,
-      value: contractId,
-    },
-    _credentialId: {
-      configurable: true,
-      writable: true,
-      value: keypair.publicKey(),
-    },
-  })
-  kit.externalSigners.addEd25519FromSecret(secretKey)
+  const kit = createEd25519TransferKit(secretKey, contractId)
   const signers = await kit.multiSigners.getAvailableSigners()
   const selectedSigners = kit.multiSigners.buildSelectedSigners(
     signers,

@@ -4,6 +4,7 @@ import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import type { Signer } from 'smart-account-kit-bindings'
 import {
   deriveEd25519SmartAccountAddress,
+  createEd25519TransferKit,
   fundTestnetSmartAccount,
   formatEd25519RecoveryDetails,
   generateEd25519RecoveryKey,
@@ -82,6 +83,19 @@ test('derives a stable smart-account address from a recovery key', () => {
   assert.equal(address, deriveEd25519SmartAccountAddress(recoveryKey))
   assert.notEqual(address, deriveEd25519SmartAccountAddress(anotherRecoveryKey))
   assert.equal(StrKey.isValidContract(address), true)
+})
+
+test('initializes the transfer kit with its wallet client and recovery signer', () => {
+  const secretKey = generateEd25519RecoveryKey()
+  const contractId = deriveEd25519SmartAccountAddress(secretKey)
+  const kit = createEd25519TransferKit(secretKey, contractId)
+
+  assert.equal(kit.isConnected, true)
+  assert.ok(kit.wallet)
+  assert.equal(
+    kit.externalSigners.canSignEd25519(Keypair.fromSecret(secretKey).rawPublicKey()),
+    true,
+  )
 })
 
 test('generated recovery details restore the same key-only login address', () => {
